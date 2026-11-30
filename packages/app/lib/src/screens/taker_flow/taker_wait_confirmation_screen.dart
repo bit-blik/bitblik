@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 
 import 'package:bitblik_core/core.dart';
 import '../../flow/flow_provider.dart' show flowRoute;

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pretty_qr_code/pretty_qr_code.dart';
+import 'package:ndk_flutter/ndk_flutter.dart' show QrCodeView;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/test/support/funding_invoices.dart';
@@ -337,7 +337,7 @@ void main() {
         );
         await screen(tester, _offer(invoice));
         expect(find.text('Payment blocked'), findsOneWidget);
-        expect(find.byType(PrettyQrView), findsNothing);
+        expect(find.byType(QrCodeView), findsNothing);
         expect(find.byIcon(Icons.copy), findsNothing);
         expect(
           find.byIcon(Icons.account_balance_wallet_outlined),
@@ -363,7 +363,7 @@ void main() {
           find.textContaining('original client estimate is unavailable'),
           findsOneWidget,
         );
-        expect(find.byType(PrettyQrView), findsNothing);
+        expect(find.byType(QrCodeView), findsNothing);
         expect(find.byIcon(Icons.copy), findsNothing);
         expect(find.byKey(const Key('approve-funding')), findsNothing);
       },
@@ -385,7 +385,7 @@ void main() {
         find.textContaining('allowed difference is 7 sats'),
         findsOneWidget,
       );
-      expect(find.byType(PrettyQrView), findsNothing);
+      expect(find.byType(QrCodeView), findsNothing);
       expect(find.byIcon(Icons.copy), findsNothing);
       expect(find.byKey(const Key('approve-funding')), findsNothing);
     },
@@ -414,7 +414,7 @@ void main() {
       final invoice = fundingInvoice(createdAt: now);
       final active = await screen(tester, _offer(invoice));
       expect(find.byKey(const Key('approve-funding')), findsNothing);
-      expect(find.byType(PrettyQrView), findsOneWidget);
+      expect(find.byType(QrCodeView), findsOneWidget);
       await tester.ensureVisible(find.byIcon(Icons.copy));
       await tester.tap(find.byIcon(Icons.copy));
       await tester.pump();
@@ -423,7 +423,7 @@ void main() {
         _offer(fundingInvoice(hrp: 'lnbc30u', createdAt: now), sats: 2990),
       );
       await tester.pump();
-      expect(find.byType(PrettyQrView), findsNothing);
+      expect(find.byType(QrCodeView), findsNothing);
       expect(find.byIcon(Icons.copy), findsNothing);
       expect(find.text('Payment blocked'), findsOneWidget);
       expect(tester.takeException(), isNull);

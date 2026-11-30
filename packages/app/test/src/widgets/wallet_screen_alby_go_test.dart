@@ -13,7 +13,6 @@ import 'package:ndk/ndk.dart';
 import 'package:ndk/data_layer/repositories/wallets/mem_wallets_repo.dart';
 import 'package:ndk_flutter/l10n/app_localizations.dart';
 import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _UnusedApiService implements ApiServiceNostr {
@@ -96,7 +95,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byType(PrettyQrView), findsOneWidget);
+          expect(find.byType(QrCodeView), findsOneWidget);
           expect(
             find.text('In Alby Go, tap Send, then scan this QR code.'),
             findsOneWidget,

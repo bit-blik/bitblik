@@ -10,3 +10,38 @@ workspace:
   - packages/coordinator
   - packages/core
   - packages/telegram_bot
+
+# ndk_core is not published yet, so the whole NDK family has to come from the
+# same branch. pubspec.lock pins the exact commit.
+dependency_overrides:
+  ndk:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk
+      ref: refactor/extract-ndk-core
+  ndk_core:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk_core
+      ref: refactor/extract-ndk-core
+  ndk_flutter:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk_flutter
+      ref: refactor/extract-ndk-core
+  ndk_drift:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/drift
+      ref: refactor/extract-ndk-core
+  ndk_objectbox:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/objectbox
+      ref: refactor/extract-ndk-core
+  # ndk_objectbox on this branch requires objectbox ^6.0.0-preview.6, but its
+  # generated bindings call loadObjectBoxLibraryAndroidCompat, removed in
+  # 6.0.0-preview.3, so no version it allows compiles. Stay on the stable
+  # release until NDK regenerates them.
+  objectbox: 5.3.2
+  objectbox_flutter_libs: 5.3.2

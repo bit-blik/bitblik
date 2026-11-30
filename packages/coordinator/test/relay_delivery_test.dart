@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:bip340/bip340.dart' as bip340;
 import 'package:bitblik_coordinator/src/services/relay_delivery.dart';
 import 'package:ndk/ndk.dart';
-import 'package:ndk/domain_layer/entities/broadcast_state.dart';
+import 'package:ndk_core/domain_layer/entities/broadcast_state.dart';
 import 'package:test/test.dart';
 
 void main() {

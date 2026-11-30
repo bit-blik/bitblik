@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:ndk/ndk.dart';
-import 'package:ndk/shared/nips/nip04/nip04.dart';
-import 'package:ndk/shared/nips/nip44/nip44.dart';
+import 'package:ndk_core/shared/nips/nip04/nip04.dart';
+import 'package:ndk_core/shared/nips/nip44/nip44.dart';
 
 class Nwc321PayResult {
   final String transactionId;

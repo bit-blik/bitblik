@@ -46,14 +46,15 @@ dependencies:
   file_picker: ^12.3.0
   gal: ^2.3.3
   flutter_riverpod: ^2.6.1
-  pretty_qr_code: ^3.5.0
+  qr: ^4.0.0
 
   bip340: ^0.3.0 # For secp256k1 key pair generation (alternative to dart_nostr)
   flutter_secure_storage: ^10.3.1 # For secure key storage (Updated to latest)
-  ndk: ^0.11.0-dev.0
-  ndk_flutter: ^0.10.3-dev.0
-  ndk_objectbox: ^0.3.0-dev.0+1
-  ndk_drift: ^0.2.0-dev.0+1
+  ndk: ^0.11.0-dev.2
+  ndk_core: ^0.1.0
+  ndk_flutter: ^0.10.3-dev.2
+  ndk_objectbox: ^0.3.1-dev.1
+  ndk_drift: ^0.2.1-dev.1
 
   bitblik_core:
     path: ../core

@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ndk/entities.dart';
 import 'package:ndk/ndk.dart' show SoftwareAppRef;
 import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 
 import 'package:bitblik_core/core.dart';
 import 'package:intl/intl.dart';

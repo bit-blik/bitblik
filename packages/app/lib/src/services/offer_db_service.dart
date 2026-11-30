@@ -2,7 +2,7 @@ import 'dart:async';
 import 'offer_reconciliation.dart';
 import 'package:bitblik_core/core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
