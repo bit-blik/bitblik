@@ -39,9 +39,3 @@ dependency_overrides:
       url: https://github.com/relaystr/ndk.git
       path: packages/objectbox
       ref: refactor/extract-ndk-core
-  # ndk_objectbox on this branch requires objectbox ^6.0.0-preview.6, but its
-  # generated bindings call loadObjectBoxLibraryAndroidCompat, removed in
-  # 6.0.0-preview.3, so no version it allows compiles. Stay on the stable
-  # release until NDK regenerates them.
-  objectbox: 5.3.2
-  objectbox_flutter_libs: 5.3.2

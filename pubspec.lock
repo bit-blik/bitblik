@@ -1290,7 +1290,7 @@ packages:
     description:
       path: "packages/ndk"
       ref: "refactor/extract-ndk-core"
-      resolved-ref: "36fb767c463dbbc3b7d8f54066820bf4d36fcee3"
+      resolved-ref: c4f37ffb2263856ae086260eb82a25d739eb49e3
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.11.0-dev.2"
@@ -1299,7 +1299,7 @@ packages:
     description:
       path: "packages/ndk_core"
       ref: "refactor/extract-ndk-core"
-      resolved-ref: "36fb767c463dbbc3b7d8f54066820bf4d36fcee3"
+      resolved-ref: c4f37ffb2263856ae086260eb82a25d739eb49e3
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.1.0"
@@ -1308,7 +1308,7 @@ packages:
     description:
       path: "packages/drift"
       ref: "refactor/extract-ndk-core"
-      resolved-ref: "36fb767c463dbbc3b7d8f54066820bf4d36fcee3"
+      resolved-ref: c4f37ffb2263856ae086260eb82a25d739eb49e3
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.2.1-dev.1"
@@ -1317,7 +1317,7 @@ packages:
     description:
       path: "packages/ndk_flutter"
       ref: "refactor/extract-ndk-core"
-      resolved-ref: "36fb767c463dbbc3b7d8f54066820bf4d36fcee3"
+      resolved-ref: c4f37ffb2263856ae086260eb82a25d739eb49e3
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.10.3-dev.2"
@@ -1326,7 +1326,7 @@ packages:
     description:
       path: "packages/objectbox"
       ref: "refactor/extract-ndk-core"
-      resolved-ref: "36fb767c463dbbc3b7d8f54066820bf4d36fcee3"
+      resolved-ref: c4f37ffb2263856ae086260eb82a25d739eb49e3
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.3.1-dev.1"
@@ -1363,21 +1363,21 @@ packages:
     source: hosted
     version: "2.0.2"
   objectbox:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
       name: objectbox
-      sha256: f68d74bfdfa6758cebf4cd319db1f4a4386c79ba8896d19e2e999faf041bac78
+      sha256: "979f781e4633d8ea7d5ba762b1c4fc8f76f5d0768b8c216ee6e875e837b05976"
       url: "https://pub.dev"
     source: hosted
-    version: "5.3.2"
+    version: "6.0.0-rc.1"
   objectbox_flutter_libs:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
       name: objectbox_flutter_libs
-      sha256: "604d26fac4548693449c9ea802e007d4adf7f31e361ae3ebf362ac142295078d"
+      sha256: "44ba2f9fc483de17f94472613eca500e1efdb3aa848af1cbdf772cc735c21985"
       url: "https://pub.dev"
     source: hosted
-    version: "5.3.2"
+    version: "6.0.0-rc.1"
   objective_c:
     dependency: transitive
     description:
