@@ -1,4 +1,4 @@
-FROM ghcr.io/gmeligio/flutter-android:3.47.0 AS build
+FROM ghcr.io/gmeligio/flutter-android:3.50.1 AS build
 
 WORKDIR /workspace
 
