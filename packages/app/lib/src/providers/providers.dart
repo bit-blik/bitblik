@@ -1314,7 +1314,10 @@ class ActiveOfferNotifier extends StateNotifier<Offer?> {
 
   void _maybeNotify(Offer offer, OfferStatus newStatus) {
     if (!_ref.read(activeOfferNotificationsProvider)) return;
-    final lifecycle = _ref.read(appLifecycleProvider).currentState;
+    // Not appLifecycleProvider: it listens to activeOfferProvider, so reading
+    // it here is a dependency cycle (CircularDependencyError in debug builds,
+    // which aborts the status update before state is set).
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (lifecycle == AppLifecycleState.resumed ||
         lifecycle == AppLifecycleState.inactive)
       return;
