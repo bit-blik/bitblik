@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
+import 'package:ndk_core/shared/nips/nip19/nip19.dart';
 
 import '../../i18n/gen/strings.g.dart';
 import '../providers/providers.dart';

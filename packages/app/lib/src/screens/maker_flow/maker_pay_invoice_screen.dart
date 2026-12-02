@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // For Clipboard
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ndk/shared/logger/logger.dart';
-import 'package:pretty_qr_code/pretty_qr_code.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
+import 'package:ndk_flutter/ndk_flutter.dart' show QrCodeView;
 import 'package:url_launcher/url_launcher.dart'; // For launching URLs/Intents
 import 'package:android_intent_plus/android_intent.dart'; // For Android Intents
 import 'package:android_intent_plus/flag.dart'; // Import for flags enum
@@ -1301,21 +1301,18 @@ class _MakerPayInvoiceScreenState extends ConsumerState<MakerPayInvoiceScreen> {
                       width: 250,
                       padding: const EdgeInsets.all(6),
                       decoration: const BoxDecoration(color: Colors.white),
-                      child: PrettyQrView.data(
-                        data: holdInvoice.toUpperCase(),
-                        errorCorrectLevel: QrErrorCorrectLevel.M,
-                        decoration: PrettyQrDecoration(
-                          quietZone: PrettyQrQuietZone.standard,
-                          background: Colors.white,
-                          shape: const PrettyQrSmoothSymbol(
-                            color: Colors.black,
-                            roundFactor: 0.3,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          QrCodeView(data: holdInvoice.toUpperCase()),
+                          Container(
+                            width: 50,
+                            height: 50,
+                            padding: const EdgeInsets.all(3),
+                            color: Colors.white,
+                            child: Image.asset(_qrLogoAsset),
                           ),
-                          image: PrettyQrDecorationImage(
-                            scale: 0.3,
-                            image: AssetImage(_qrLogoAsset),
-                          ),
-                        ),
+                        ],
                       ),
                     ),
                     // child: QrImageView(

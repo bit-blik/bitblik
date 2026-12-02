@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:bip340/bip340.dart' as bip340;
 import 'package:ndk/ndk.dart';
 import 'package:ndk/domain_layer/entities/nip_65.dart';
-import 'package:ndk/domain_layer/entities/read_write_marker.dart';
+import 'package:ndk_core/domain_layer/entities/read_write_marker.dart';
 
 import 'coordinator_service.dart';
 import 'offer_publication_queue.dart';
@@ -115,7 +115,6 @@ class NostrService {
   NostrService(
     this._coordinatorService, {
     List<String> relays = const [
-      'wss://relay.damus.io',
       'wss://relay.primal.net',
     ],
     List<String> blossomServers = const [],
@@ -228,6 +227,7 @@ class NostrService {
         // for this long-running service.
         webSocketCompression: false,
         bootstrapRelays: bootstrap,
+        useRequestPipeline: false,
         // NDK logger is process-global; INFO logs every NWC lookup response,
         // including invoice payloads, during pending-offer recovery.
         logLevel: LogLevel.warning,
@@ -1111,7 +1111,8 @@ class NostrService {
   Map<String, dynamic> _ndkRuntimeSnapshot() {
     final globalState = _ndk.relays.globalState;
     final requestStates = globalState.inFlightRequests.values.toList();
-    final broadcastStates = globalState.inFlightBroadcasts.values.toList();
+    final broadcastStates =
+        globalState.inFlightBroadcasts.values.expand((s) => s).toList();
     final relayStates = globalState.relays.values.toList();
 
     final requestRelaySlots =

@@ -2,7 +2,7 @@ import 'package:bitblik/src/utils/code_label_ext.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 import 'package:bitblik_core/core.dart';
 import '../providers/providers.dart'; // Needed for ref.invalidate
 import '../../i18n/gen/strings.g.dart';

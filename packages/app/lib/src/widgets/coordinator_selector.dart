@@ -1,8 +1,8 @@
 import 'package:bitblik_core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ndk/shared/logger/logger.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
+import 'package:ndk_core/shared/nips/nip19/nip19.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../i18n/gen/strings.g.dart';

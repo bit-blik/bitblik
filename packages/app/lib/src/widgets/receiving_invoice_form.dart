@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bitblik_core/core.dart';
 import 'package:ndk/entities.dart' show NwcWallet, Wallet;
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 
 import '../providers/providers.dart';
 import '../utils/bitcoin_display.dart';

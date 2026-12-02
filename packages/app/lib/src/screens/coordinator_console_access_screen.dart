@@ -52,6 +52,7 @@ class _CoordinatorConsoleAccessScreenState
             eventVerifier: Bip340EventVerifier(),
             bootstrapRelays: const [],
             logLevel: LogLevel.warning,
+            useRequestPipeline: false,
           ),
         );
     _coordinatorNdkFlutter = NdkFlutter(ndk: _coordinatorNdk);

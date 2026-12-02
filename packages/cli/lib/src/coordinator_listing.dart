@@ -19,6 +19,7 @@ Future<List<CoordinatorRecord>> listCoordinatorAdvertisements({
     walletsRepo: MemWalletsRepo(),
     eventVerifier: RustEventVerifier(),
     bootstrapRelays: bootstrapRelays,
+    useRequestPipeline: false,
     cashuUserSeedphrase:
         CashuUserSeedphrase(seedPhrase: CashuSeed.generateSeedPhrase()),
     logLevel: LogLevel.error,

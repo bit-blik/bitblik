@@ -3,7 +3,7 @@ import '../../../i18n/gen/strings.g.dart'; // Import Slang
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Use Riverpod
 import 'package:go_router/go_router.dart'; // Import GoRouter
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 
 import 'package:bitblik_core/core.dart';
 import '../../flow/flow_provider.dart' show flowRoute;

@@ -174,7 +174,7 @@ a vlož ho do `NOSTR_PRIVATE_KEY`.
       NAME: Bitvýber koordinátor
       ICON_URL: https://.../icon.png
       NOSTR_PRIVATE_KEY: <TVOJ NSEC>
-      NOSTR_RELAYS: wss://relay.primal.net,wss://nos.lol,wss://relay.damus.io
+      NOSTR_RELAYS: wss://relay.primal.net,wss://nos.lol
       FRONTEND_DOMAIN: <tvoja doména alebo test.bitblik.app>
 ```
 LND súbory pripoj cez volumes (`./tls.cert`, `./admin.macaroon`), ako v example.
