@@ -1111,7 +1111,10 @@ class NostrService {
   Map<String, dynamic> _ndkRuntimeSnapshot() {
     final globalState = _ndk.relays.globalState;
     final requestStates = globalState.inFlightRequests.values.toList();
-    final broadcastStates = globalState.inFlightBroadcasts.values.toList();
+    // ndk 0.11.0-dev.2 keeps a list of broadcast states per event id.
+    final broadcastStates = globalState.inFlightBroadcasts.values
+        .expand((states) => states)
+        .toList();
     final relayStates = globalState.relays.values.toList();
 
     final requestRelaySlots =

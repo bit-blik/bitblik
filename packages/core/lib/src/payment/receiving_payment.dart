@@ -69,8 +69,9 @@ bool hasOnlyBolt12ReceivingWallets(Iterable<Wallet> wallets) {
 }
 
 /// Chooses a compatible receiving wallet. An explicit [walletId] is always
-/// respected. Otherwise, BOLT12-capable coordinators prefer a BOLT12 receiver,
-/// while legacy coordinators only select wallets that can create BOLT11.
+/// respected. A compatible default wallet takes priority. Without one,
+/// BOLT12-capable coordinators prefer a BOLT12 receiver, while legacy
+/// coordinators only select wallets that can create BOLT11.
 Wallet? selectReceivingWalletForCoordinator(
   Iterable<Wallet> wallets, {
   required bool coordinatorSupportsBolt12,
@@ -89,17 +90,12 @@ Wallet? selectReceivingWalletForCoordinator(
     return compatible.where((wallet) => wallet.id == walletId).firstOrNull;
   }
 
-  if (coordinatorSupportsBolt12) {
-    if (defaultWallet != null &&
-        compatible.contains(defaultWallet) &&
-        walletCanReceiveBolt12(defaultWallet)) {
-      return defaultWallet;
-    }
-    final bolt12Wallet = compatible.where(walletCanReceiveBolt12).firstOrNull;
-    if (bolt12Wallet != null) return bolt12Wallet;
-  }
   if (defaultWallet != null && compatible.contains(defaultWallet)) {
     return defaultWallet;
+  }
+  if (coordinatorSupportsBolt12) {
+    final bolt12Wallet = compatible.where(walletCanReceiveBolt12).firstOrNull;
+    if (bolt12Wallet != null) return bolt12Wallet;
   }
   return compatible.firstOrNull;
 }
