@@ -34,6 +34,9 @@ on:
       flutter_version:
         type: string
         default: "3.47.0"
+      runner:
+        type: string
+        default: macos-latest
   workflow_dispatch:
     inputs:
       flavor:
@@ -49,6 +52,14 @@ on:
         description: Flutter version
         type: string
         default: "3.47.0"
+      # Fallback for when hosted arm64 macOS runners queue for a long time.
+      # The Intel image is slower and will age out once App Store Connect
+      # needs an Xcode that no longer runs on macOS 15.
+      runner:
+        description: macOS runner
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-latest
 
 permissions:
   contents: read
@@ -101,9 +112,9 @@ jobs:
   build:
     needs: check
     if: needs.check.outputs.signing == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     environment: appstore
-    timeout-minutes: 90
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash

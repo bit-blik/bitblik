@@ -82,6 +82,15 @@ runs only from `main` because of the environment rule):
 gh workflow run ios-build.yml -R bit-blik/bitblik -f flavor=bitblik
 ```
 
+If hosted arm64 macOS runners are stuck in the queue ("The job was not
+acquired by Runner of type hosted"), run it on the Intel image instead; it is
+slower and only a stopgap until App Store Connect needs an Xcode newer than
+macOS 15 can run:
+
+```bash
+gh workflow run ios-build.yml -R bit-blik/bitblik -f flavor=bitblik -f runner=macos-15-intel -f upload=true
+```
+
 How the CI signing works: `tool/ios_ci_signing.sh` imports the `.p12` into a
 temporary keychain, installs the profile, and writes the gitignored
 `ios/Flutter/Signing.xcconfig`, which `Release.xcconfig` includes optionally.
