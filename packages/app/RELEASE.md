@@ -8,11 +8,11 @@
 ## iOS
 
 - pushing the version tag runs `build_ios` in `release.yml`
-  (`.github/workflows/ios-build.yml`), which builds the signed IPA and keeps
-  it for 14 days as the workflow artifact `ios-bitblik-ipa`. Download it from
-  the run page, or with
-  `gh run download <run-id> -R bit-blik/bitblik -n ios-bitblik-ipa`
-- submit the IPA to App Store Connect using Transporter
+  (`.github/workflows/ios-build.yml`), which builds the signed IPA and uploads
+  it to App Store Connect (what Transporter does). The IPA is also kept for 14
+  days as the workflow artifact `ios-bitblik-ipa`; if the upload step fails,
+  download it (`gh run download <run-id> -R bit-blik/bitblik -n
+  ios-bitblik-ipa`) and send it with Transporter
 - fallback without CI: in macos do `flutter build ipa -t lib/main_bitblik.dart`
   and submit using Transporter or Xcode
 
@@ -45,12 +45,13 @@ What to get from whoever administers the Apple Developer team:
    the Associated Domains and NFC Tag Reading capabilities, matching
    `ios/Runner/Runner.entitlements`. Same again for `app.bittwint` if needed.
 
-Optional, only if CI should also do the Transporter step: an App Store
-Connect user (Developer role or higher) plus an app-specific password for it,
-made at https://account.apple.com (Sign-In and Security → App-Specific
-Passwords), since CI cannot answer a two-factor prompt. Then run
-`ios-build.yml` with `upload=true`, or set `upload: true` for `build_ios` in
-`release.yml`.
+For the upload (the Transporter step): the Apple ID you sign in to App Store
+Connect with (Developer role or higher on the team), plus an app-specific
+password for it, made at https://account.apple.com (Sign-In and Security →
+App-Specific Passwords), since CI cannot answer a two-factor prompt. Tag
+releases upload when both are set; a manual `ios-build.yml` run uploads only
+with `upload=true`. Revoking that app-specific password on account.apple.com
+cuts CI off without touching your normal login.
 
 Validate the files and store them as secrets in the `appstore` GitHub
 environment (needs an authenticated `gh` with admin rights on the repository, e.g. `GH_TOKEN="$(gh auth token --user bit-blik)"` and `--repo bit-blik/bitblik`;
@@ -62,7 +63,7 @@ not embed the certificate, missing capabilities, expiry.
 cd packages/app
 tool/ios_ci_secrets.sh --p12 dist.p12 --profile bitblik_AppStore.mobileprovision --check-only
 tool/ios_ci_secrets.sh --p12 dist.p12 --profile bitblik_AppStore.mobileprovision
-tool/ios_ci_secrets.sh --apple-id you@example.com      # optional, CI upload
+tool/ios_ci_secrets.sh --apple-id you@example.com      # upload credentials
 # optional second flavor:
 tool/ios_ci_secrets.sh --flavor bittwint --profile bittwint_AppStore.mobileprovision
 ```

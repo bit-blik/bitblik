@@ -363,18 +363,20 @@ jobs:
           draft: true
           files: packages/app/build/release-apks/*.apk
 
-  # ── 4. iOS IPA (bitblik), signed, as a workflow artifact ─────────────────
-  # Download it from the run and send it with Transporter (see
-  # packages/app/RELEASE.md). Skipped with a warning until the signing secrets
-  # exist. Kept out of publish_release's needs so an iOS failure never blocks
-  # the other releases.
+  # ── 4. iOS IPA (bitblik) → App Store Connect ─────────────────────────────
+  # Signs the IPA, keeps it as a workflow artifact and uploads it to App Store
+  # Connect, as Transporter would (see packages/app/RELEASE.md). Uploads only on
+  # tag pushes, not backfills, since App Store Connect rejects a build number
+  # it has already seen; without APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD the
+  # upload is skipped with a warning. Kept out of publish_release's needs so an
+  # iOS failure never blocks the other releases.
   build_ios:
     if: ${{ !inputs.veksli_cli_backfill }}
     needs: release
     uses: ./.github/workflows/ios-build.yml
     with:
       flavor: bitblik
-      upload: false
+      upload: ${{ github.event_name == 'push' }}
       flutter_version: "3.47.0" # keep in sync with env.FLUTTER_VERSION
     secrets: inherit
 
