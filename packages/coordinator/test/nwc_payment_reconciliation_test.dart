@@ -139,6 +139,19 @@ class _StubNdk extends Fake implements Ndk {
 }
 
 void main() {
+  test('recognizes NDK NOT_FOUND wallet replies only', () {
+    expect(
+        NwcService.isNwcNotFoundError(Exception(
+            'error lookup_invoice code: NOT_FOUND The transaction requested was not found')),
+        isTrue);
+    expect(
+        NwcService.isNwcNotFoundError(
+            Exception('error lookup_invoice code: INTERNAL timeout')),
+        isFalse);
+    expect(
+        NwcService.isNwcNotFoundError(TimeoutException('NOT_FOUND')), isFalse);
+  });
+
   late _StubNwc nwc;
   late NwcService service;
 

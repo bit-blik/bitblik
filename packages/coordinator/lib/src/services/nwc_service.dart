@@ -427,6 +427,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
           paymentHash: nwcResponse.paymentHash,
           error:
               '${nwcResponse.errorCode}: ${nwcResponse.errorMessage ?? "Unknown NWC error"}',
+          notFound: nwcResponse.errorCode == 'NOT_FOUND',
         );
       }
 
@@ -478,9 +479,18 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       return InvoiceDetails(
         paymentHash: paymentHashHex,
         error: 'Exception during NWC lookupInvoice: ${e.toString()}',
+        // NDK reports wallet error replies only as exception text.
+        notFound: isNwcNotFoundError(e),
       );
     }
   }
+
+  static final _nwcNotFound = RegExp(r'\bcode: NOT_FOUND\b');
+
+  /// Whether [error] is the wallet's NIP-47 NOT_FOUND reply. NDK raises
+  /// wallet error replies as `Exception('error <method> code: <CODE> ...')`.
+  static bool isNwcNotFoundError(Object error) =>
+      _nwcNotFound.hasMatch(error.toString());
 
   @override
   Future<PayInvoiceResult?> reconcileOutgoingPayment(
