@@ -115,7 +115,6 @@ class NostrService {
   NostrService(
     this._coordinatorService, {
     List<String> relays = const [
-      'wss://relay.damus.io',
       'wss://relay.primal.net',
     ],
     List<String> blossomServers = const [],
@@ -228,6 +227,7 @@ class NostrService {
         // for this long-running service.
         webSocketCompression: false,
         bootstrapRelays: bootstrap,
+        useRequestPipeline: false,
         // NDK logger is process-global; INFO logs every NWC lookup response,
         // including invoice payloads, during pending-offer recovery.
         logLevel: LogLevel.warning,

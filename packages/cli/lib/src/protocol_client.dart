@@ -55,6 +55,7 @@ class BitblikProtocolClient {
         walletsRepo: MemWalletsRepo(),
         eventVerifier: RustEventVerifier(),
         bootstrapRelays: relays,
+        useRequestPipeline: false,
         cashuUserSeedphrase:
             CashuUserSeedphrase(seedPhrase: secrets.cashuSeedPhrase),
         logLevel: LogLevel.warning,

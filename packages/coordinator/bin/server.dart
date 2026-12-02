@@ -77,7 +77,6 @@ Future<void> _runCoordinator(List<String> args) async {
     // Initialize Nostr Service (replaces HTTP API)
     final relays = env['NOSTR_RELAYS']?.split(',') ??
         [
-          'wss://relay.damus.io',
           'wss://nos.lol',
           'wss://relay.primal.net',
           'wss://offchain.pub'

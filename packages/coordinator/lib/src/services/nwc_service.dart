@@ -72,6 +72,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
             cache: MemCacheManager(),
             eventVerifier: Bip340EventVerifier(),
             bootstrapRelays: const [],
+            useRequestPipeline: false,
             // NWC is another long-lived relay connection owned by the coordinator.
             // Avoid retaining native WebSocket compression state here as well.
             webSocketCompression: false,

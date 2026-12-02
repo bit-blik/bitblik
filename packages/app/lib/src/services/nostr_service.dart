@@ -286,6 +286,7 @@ class NostrService {
         walletsRepo: FlutterSecureStorageWalletsRepo(),
         eventVerifier: eventVerifier,
         bootstrapRelays: _relayUrls,
+        useRequestPipeline: false,
         // Keep event streams live without ten-second radio wakeups per socket.
         webSocketPingInterval: const Duration(seconds: 60),
         webSocketReconnectMaximumStep: 7,
