@@ -133,6 +133,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # flutter_webrtc_zxing's pub.dev release lacks its iOS sources; vendor
+      # them from the package's bundled src/ (see the script header).
+      - name: Vendor flutter_webrtc_zxing iOS sources
+        run: tool/vendor_zxing_ios.sh
+
       - name: Install signing certificate and profile
         env:
           IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
