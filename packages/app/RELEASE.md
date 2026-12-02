@@ -7,9 +7,14 @@
 
 ## iOS
 
-- in macos do `flutter build ipa -t lib/main_bitblik.dart`
-
-- submit to app store connect using transporter or xcode
+- pushing the version tag runs `build_ios` in `release.yml`
+  (`.github/workflows/ios-build.yml`), which builds the signed IPA and keeps
+  it for 14 days as the workflow artifact `ios-bitblik-ipa`. Download it from
+  the run page, or with
+  `gh run download <run-id> -R bit-blik/bitblik -n ios-bitblik-ipa`
+- submit the IPA to App Store Connect using Transporter
+- fallback without CI: in macos do `flutter build ipa -t lib/main_bitblik.dart`
+  and submit using Transporter or Xcode
 
 - submit new version for review in app store connect
 
@@ -22,6 +27,73 @@
 - make sure files in /ios/<version-number>/ are readable by everyone (chmod 644) and that directory is executable (chmod 755)!!!
 
 - add version to https://bitblik.app/.well-known/sources/alt-store-source.json (not the one in git, but in the VPS /ios/...)
+
+### iOS CI setup (one time)
+
+CI signs manually with a distribution certificate and an App Store profile;
+no App Store Connect API key needed. Until the secrets below exist,
+`build_ios` is skipped with a warning and the other release jobs are
+unaffected.
+
+What to get from whoever administers the Apple Developer team:
+
+1. **`.p12` of an Apple Distribution certificate, private key included**, and
+   its password. In Keychain Access: expand the certificate, select it
+   together with its key, Export. A Development certificate will not do.
+2. **App Store provisioning profile for `app.bitblik`** (Distribution → App
+   Store Connect), generated with that same certificate. The App ID must have
+   the Associated Domains and NFC Tag Reading capabilities, matching
+   `ios/Runner/Runner.entitlements`. Same again for `app.bittwint` if needed.
+
+Optional, only if CI should also do the Transporter step: an App Store
+Connect user (Developer role or higher) plus an app-specific password for it,
+made at https://account.apple.com (Sign-In and Security → App-Specific
+Passwords), since CI cannot answer a two-factor prompt. Then run
+`ios-build.yml` with `upload=true`, or set `upload: true` for `build_ios` in
+`release.yml`.
+
+Validate the files and store them as secrets in the `appstore` GitHub
+environment (needs an authenticated `gh` with admin rights on the repository, e.g. `GH_TOKEN="$(gh auth token --user bit-blik)"` and `--repo bit-blik/bitblik`;
+runs on Linux). Every mismatch is reported before anything is stored: wrong
+password, missing key, development cert, wrong bundle id, a profile that does
+not embed the certificate, missing capabilities, expiry.
+
+```bash
+cd packages/app
+tool/ios_ci_secrets.sh --p12 dist.p12 --profile bitblik_AppStore.mobileprovision --check-only
+tool/ios_ci_secrets.sh --p12 dist.p12 --profile bitblik_AppStore.mobileprovision
+tool/ios_ci_secrets.sh --apple-id you@example.com      # optional, CI upload
+# optional second flavor:
+tool/ios_ci_secrets.sh --flavor bittwint --profile bittwint_AppStore.mobileprovision
+```
+
+Secrets it sets: `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`,
+`IOS_PROFILE_BITBLIK_BASE64` (`IOS_PROFILE_BITTWINT_BASE64`), and with
+`--apple-id` also `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`. Then, in Settings → Environments → `appstore`,
+limit deployment branches and tags to `main` and `v*`, so other branches
+cannot read the secrets. Do not add required reviewers: the workflow uses the
+environment in two jobs, so each run would ask for approval twice.
+
+Test without tagging (signs and builds, no upload unless `upload=true`;
+runs only from `main` because of the environment rule):
+
+```bash
+gh workflow run ios-build.yml -R bit-blik/bitblik -f flavor=bitblik
+```
+
+How the CI signing works: `tool/ios_ci_signing.sh` imports the `.p12` into a
+temporary keychain, installs the profile, and writes the gitignored
+`ios/Flutter/Signing.xcconfig`, which `Release.xcconfig` includes optionally.
+Signing settings therefore reach only the Runner target, and local Xcode
+builds, where the file is absent, keep automatic signing.
+
+Upkeep: the certificate is valid for one year and the profile expires with it.
+When either is renewed, or a capability is added to the App ID, rerun
+`tool/ios_ci_secrets.sh` with the new files. Each upload needs a build number
+(`+NNNN` in `pubspec.yaml`) that App Store Connect has not seen yet. If
+`APPLE_ID` belongs to several App Store Connect teams and the upload asks for
+a provider, set the repository variable `IOS_ASC_PROVIDER` to the team's
+provider short name.
 
 ## Android
 

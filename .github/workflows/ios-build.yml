@@ -1,0 +1,196 @@
+name: iOS build
+
+# Builds an IPA signed for App Store Connect and keeps it as a workflow
+# artifact, ready for Transporter (App Store Connect is also the route to
+# AltStore: Apple notarizes the build there). Can upload it itself when
+# `upload` is true and APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD are set; off by
+# default. Called by release.yml on version tags; run it by hand from the
+# Actions tab (or `gh workflow run ios-build.yml`).
+#
+# Secrets (GitHub environment "appstore"; see packages/app/RELEASE.md and
+# packages/app/tool/ios_ci_secrets.sh):
+#   IOS_DIST_CERT_P12_BASE64      Apple Distribution certificate + key, base64
+#   IOS_DIST_CERT_PASSWORD        its .p12 password
+#   IOS_PROFILE_BITBLIK_BASE64    App Store profile for app.bitblik, base64
+#   IOS_PROFILE_BITTWINT_BASE64   App Store profile for app.bittwint, base64
+#   APPLE_ID                      optional: App Store Connect user, for upload
+#   APPLE_APP_SPECIFIC_PASSWORD   optional: app-specific password of that user
+# Optional repository variable:
+#   IOS_ASC_PROVIDER              provider short name, only if APPLE_ID belongs
+#                                 to several App Store Connect teams
+#
+# Until the signing secrets exist the build job is skipped with a warning, so
+# tag releases keep working.
+
+on:
+  workflow_call:
+    inputs:
+      flavor:
+        type: string
+        default: bitblik
+      upload:
+        type: boolean
+        default: false
+      flutter_version:
+        type: string
+        default: "3.47.0"
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: App flavor
+        type: choice
+        options: [bitblik, bittwint]
+        default: bitblik
+      upload:
+        description: Upload to App Store Connect (TestFlight)
+        type: boolean
+        default: false
+      flutter_version:
+        description: Flutter version
+        type: string
+        default: "3.47.0"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: appstore
+    outputs:
+      signing: ${{ steps.check.outputs.signing }}
+      upload: ${{ steps.check.outputs.upload }}
+    steps:
+      - id: check
+        env:
+          FLAVOR: ${{ inputs.flavor }}
+          WANT_UPLOAD: ${{ inputs.upload }}
+          CERT: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          PROFILE_BITBLIK: ${{ secrets.IOS_PROFILE_BITBLIK_BASE64 }}
+          PROFILE_BITTWINT: ${{ secrets.IOS_PROFILE_BITTWINT_BASE64 }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          case "$FLAVOR" in
+            bitblik) profile="$PROFILE_BITBLIK"; profile_name=IOS_PROFILE_BITBLIK_BASE64 ;;
+            bittwint) profile="$PROFILE_BITTWINT"; profile_name=IOS_PROFILE_BITTWINT_BASE64 ;;
+            *) echo "::error::unknown flavor '$FLAVOR'"; exit 1 ;;
+          esac
+
+          missing=()
+          [ -n "$CERT" ] || missing+=(IOS_DIST_CERT_P12_BASE64)
+          [ -n "$profile" ] || missing+=("$profile_name")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning title=iOS build skipped::signing secrets not configured: ${missing[*]}"
+            echo "signing=false" >> "$GITHUB_OUTPUT"
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "signing=true" >> "$GITHUB_OUTPUT"
+
+          upload=false
+          if [ "$WANT_UPLOAD" = true ]; then
+            if [ -n "$APPLE_ID" ] && [ -n "$APP_PASSWORD" ]; then
+              upload=true
+            else
+              echo "::warning title=iOS upload skipped::APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD not configured; the IPA is kept as a workflow artifact only"
+            fi
+          fi
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.signing == 'true'
+    runs-on: macos-latest
+    environment: appstore
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: ./packages/app
+    steps:
+      - uses: actions/checkout@v4
+
+      # App Store Connect only accepts builds from recent SDKs.
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ inputs.flutter_version }}
+          channel: stable
+          cache: true
+
+      # ndk's build hook compiles Rust; rustup installs the toolchain pinned
+      # in its rust-toolchain.toml (iOS targets included) on first use.
+      - name: Check Rust toolchain
+        run: |
+          command -v rustup > /dev/null \
+            || { echo "::error::rustup missing on runner"; exit 1; }
+          rustup --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Install signing certificate and profile
+        env:
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          PROFILE_BITBLIK: ${{ secrets.IOS_PROFILE_BITBLIK_BASE64 }}
+          PROFILE_BITTWINT: ${{ secrets.IOS_PROFILE_BITTWINT_BASE64 }}
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          if [ "$FLAVOR" = bittwint ]; then
+            export IOS_PROFILE_BASE64="$PROFILE_BITTWINT" IOS_BUNDLE_ID=app.bittwint
+          else
+            export IOS_PROFILE_BASE64="$PROFILE_BITBLIK" IOS_BUNDLE_ID=app.bitblik
+          fi
+          tool/ios_ci_signing.sh setup
+
+      - name: Build IPA
+        env:
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          args=(--release -t "lib/main_${FLAVOR}.dart" --export-options-plist="$IOS_EXPORT_OPTIONS")
+          # bitblik is the Runner scheme; other flavors have their own scheme.
+          [ "$FLAVOR" = bitblik ] || args+=(--flavor "$FLAVOR")
+          flutter build ipa "${args[@]}"
+
+      - name: Locate IPA
+        id: ipa
+        env:
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          set -euo pipefail
+          src="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' -print -quit)"
+          [ -n "$src" ] || { echo "::error::no IPA in build/ios/ipa"; ls -R build/ios/ipa || true; exit 1; }
+          version="$(sed -nE 's/^version:[[:space:]]*([^[:space:]]+).*/\1/p' pubspec.yaml | head -n1)"
+          dest="build/ios/ipa/${FLAVOR}-${version/+/-}.ipa"
+          [ "$src" = "$dest" ] || mv "$src" "$dest"
+          echo "path=packages/app/$dest" >> "$GITHUB_OUTPUT"
+          echo "local=$dest" >> "$GITHUB_OUTPUT"
+          echo "Built $dest"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ inputs.flavor }}-ipa
+          path: ${{ steps.ipa.outputs.path }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload to App Store Connect
+        if: needs.check.outputs.upload == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          ASC_PROVIDER: ${{ vars.IOS_ASC_PROVIDER }}
+          IPA: ${{ steps.ipa.outputs.local }}
+        run: |
+          args=(--upload-app -t ios -f "$IPA" -u "$APPLE_ID" -p @env:APPLE_APP_SPECIFIC_PASSWORD)
+          [ -z "$ASC_PROVIDER" ] || args+=(--asc-provider "$ASC_PROVIDER")
+          xcrun altool "${args[@]}"
+
+      - name: Remove signing material
+        if: always()
+        run: tool/ios_ci_signing.sh cleanup
