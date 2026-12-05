@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui show TextDirection;
 
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';

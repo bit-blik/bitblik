@@ -1,7 +1,7 @@
 import 'package:bitblik/src/utils/code_label_ext.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:ndk/domain_layer/entities/wallet/wallet.dart';
 import 'package:ndk/presentation_layer/ndk.dart';

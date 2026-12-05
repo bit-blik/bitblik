@@ -7,8 +7,7 @@ import 'package:bitblik/src/screens/maker_flow/maker_pay_invoice_screen.dart';
 import 'package:bitblik/src/flow/flow_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'; // Keep for GlobalMaterialLocalizations.delegates
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
@@ -760,11 +759,16 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
         // "locale not supported by all localization delegates".
         const _NdkLocalizationsFallbackDelegate(),
       ],
-      builder: (context, child) => Stack(
-        children: [
-          if (child != null) child,
-          const _CoordinatorColdStartOverlay(),
-        ],
+      // Third-party widgets still built on package:flutter/material.dart need
+      // the legacy Theme and MaterialLocalizations; the bridge maps ours.
+      // ignore: deprecated_member_use
+      builder: (context, child) => MaterialUiCompatibilityBridge(
+        child: Stack(
+          children: [
+            if (child != null) child,
+            const _CoordinatorColdStartOverlay(),
+          ],
+        ),
       ),
       routerConfig: router,
     );

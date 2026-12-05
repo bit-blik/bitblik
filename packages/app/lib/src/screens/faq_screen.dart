@@ -1,7 +1,7 @@
 import 'package:bitblik/src/utils/code_label_ext.dart';
 import 'dart:async'; // Import for StreamSubscription
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_html/flutter_html.dart';

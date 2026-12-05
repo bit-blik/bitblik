@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Absolute UTC deadline at which [state]'s yaml timeout fires for [offer], or
 /// null when the state has no timeout. The timer base honors the transition's

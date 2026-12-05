@@ -11,31 +11,31 @@ workspace:
   - packages/core
   - packages/telegram_bot
 
-# ndk_core is not published yet, so the whole NDK family has to come from the
-# same branch. pubspec.lock pins the exact commit.
+# ndk_core is not published yet, so the whole NDK family comes from one NDK
+# master commit (relaystr/ndk master, 2026-12-05, after the ndk_core merge).
 dependency_overrides:
   ndk:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk
-      ref: refactor/extract-ndk-core
+      ref: 2ff3c844b09036e77d091428d34577653aa32f30
   ndk_core:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_core
-      ref: refactor/extract-ndk-core
+      ref: 2ff3c844b09036e77d091428d34577653aa32f30
   ndk_flutter:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_flutter
-      ref: refactor/extract-ndk-core
+      ref: 2ff3c844b09036e77d091428d34577653aa32f30
   ndk_drift:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/drift
-      ref: refactor/extract-ndk-core
+      ref: 2ff3c844b09036e77d091428d34577653aa32f30
   ndk_objectbox:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/objectbox
-      ref: refactor/extract-ndk-core
+      ref: 2ff3c844b09036e77d091428d34577653aa32f30

@@ -1,5 +1,5 @@
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact chips naming the bank(s) an offer runs on, for bank-scoped markets
 /// (SK cardless ATM). Renders nothing for bank-agnostic offers (BLIK, MB WAY,

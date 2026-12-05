@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:bitblik_core/core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_webrtc_zxing/flutter_webrtc_zxing.dart' as zxing;
 import 'package:mobile_scanner/mobile_scanner.dart';
 

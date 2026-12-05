@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io'; // For Platform check
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'; // For Clipboard
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ndk_core/shared/logger/logger.dart';

@@ -1,6 +1,6 @@
 import 'package:bitblik/src/utils/code_label_ext.dart';
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ndk_core/shared/logger/logger.dart';
 import 'package:bitblik_core/core.dart';

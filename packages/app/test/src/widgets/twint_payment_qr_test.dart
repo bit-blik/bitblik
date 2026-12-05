@@ -5,7 +5,7 @@ import 'package:bitblik/i18n/gen/strings.g.dart';
 import 'package:bitblik/src/utils/save_payment_qr.dart';
 import 'package:bitblik/src/utils/twint_qr_image.dart';
 import 'package:bitblik/src/widgets/twint_payment_qr.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 

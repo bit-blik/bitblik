@@ -1,5 +1,5 @@
 import '../../../i18n/gen/strings.g.dart'; // Corrected Slang import
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart'; // Import GoRouter
 import 'package:ndk_core/shared/logger/logger.dart';
