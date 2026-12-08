@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bitblik_coordinator/src/models/invoice_status.dart';
 import 'package:bitblik_coordinator/src/models/payment_status.dart';
 import 'package:bitblik_coordinator/src/services/nwc_service.dart';
+import 'package:bolt11_decoder/bolt11_decoder.dart';
 import 'package:mockito/mockito.dart';
 import 'package:ndk/domain_layer/usecases/nwc/nwc_notification.dart';
 import 'package:ndk/ndk.dart';
@@ -256,7 +257,8 @@ void main() {
     expect(result.status, InvoiceStatus.SETTLED);
   });
 
-  test('expiry with settlement evidence never authorizes hold cleanup', () async {
+  test('expiry with settlement evidence never authorizes hold cleanup',
+      () async {
     nwc.response = _lookup(
       type: 'incoming',
       state: 'expired',
@@ -326,5 +328,64 @@ void main() {
   test('lookup errors remain ambiguous', () async {
     nwc.lookupError = TimeoutException('lookup timed out');
     expect(await service.reconcileOutgoingPayment(invoice: _invoice), isNull);
+  });
+  // 2026-12-08 on maralto: the taker's invoice expired before the payout ran.
+  // Alby Hub refused it pre-flight ("this invoice has expired") and kept no
+  // record, so every lookup said NOT_FOUND and the payout was retried forever
+  // instead of failing over to a fresh invoice.
+  group('wallet has no record of the payment', () {
+    const realInvoice =
+        'lnbc15u1p3xnhl2pp5jptserfk3zk4qy42tlucycrfwxhydvlemu9pqr93tuzlv9cc7g3sdqsvfhkcap3xyhx7un8cqzpgxqzjcsp5f8c52y2stc300gl6s4xswtjpc37hrnnr3c9wvtgjfuvqmpm35evq9qyyssqy4lgd8tj637qcjp05rdpxxykjenthxftej7a2zzmwrmrl70fyj9hvj0rewhzj7jfyuwkwcg9g2jpwtk3wkjtwnkdks84hsnu8xps5vsq4gj5hs';
+    final req = Bolt11PaymentRequest(realInvoice);
+    final createdAt = req.timestamp.toInt();
+    final expirySeconds = req.tags
+        .where((tag) => tag.type == 'expiry' && tag.data is num)
+        .map((tag) => (tag.data as num).toInt())
+        .followedBy([3600]).first;
+    DateTime at(int seconds) =>
+        DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+    final longExpired = createdAt + expirySeconds + 600;
+    final notFound = Exception(
+        'error lookup_invoice code: NOT_FOUND The transaction requested was not found');
+
+    Future<NwcService> serviceAt(int seconds) async {
+      final s = NwcService(
+          nwcUri: 'test', ndk: _StubNdk(nwc), now: () => at(seconds));
+      await s.connect();
+      return s;
+    }
+
+    test('an expired invoice can never be sent, so the payout failed',
+        () async {
+      nwc.lookupError = notFound;
+      final s = await serviceAt(longExpired);
+      final result = await s.reconcileOutgoingPayment(invoice: realInvoice);
+      expect(result?.status, PaymentStatus.FAILED);
+      expect(result?.paymentError, contains('expired'));
+    });
+
+    test('a returned NOT_FOUND error code fails an expired invoice too',
+        () async {
+      nwc.response = _lookup()
+        ..errorCode = 'NOT_FOUND'
+        ..errorMessage = 'not found';
+      final s = await serviceAt(longExpired);
+      final result = await s.reconcileOutgoingPayment(invoice: realInvoice);
+      expect(result?.status, PaymentStatus.FAILED);
+    });
+
+    test('a live or just-expired invoice stays unresolved', () async {
+      nwc.lookupError = notFound;
+      for (final now in [createdAt + 60, createdAt + expirySeconds + 1]) {
+        final s = await serviceAt(now);
+        expect(await s.reconcileOutgoingPayment(invoice: realInvoice), isNull);
+      }
+    });
+
+    test('other lookup errors never fail an expired invoice', () async {
+      nwc.lookupError = TimeoutException('lookup timed out');
+      final s = await serviceAt(longExpired);
+      expect(await s.reconcileOutgoingPayment(invoice: realInvoice), isNull);
+    });
   });
 }

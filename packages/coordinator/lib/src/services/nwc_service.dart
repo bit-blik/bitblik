@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:bolt11_decoder/bolt11_decoder.dart';
 import 'package:convert/convert.dart'; // Added for hex
 import 'package:crypto/crypto.dart'; // For sha256 if used directly
 import 'package:ndk/domain_layer/usecases/nwc/nwc_notification.dart';
@@ -51,6 +52,12 @@ class NwcService implements PaymentService, Bolt12PaymentService {
   /// legitimate taker payments to spuriously time out.
   static const Duration _payInvoiceTimeout = Duration(seconds: 60);
 
+  /// After this long past an invoice's expiry, a wallet that has no record of
+  /// paying it can no longer start or complete the payment.
+  static const Duration _expiredSendGrace = Duration(minutes: 5);
+
+  final DateTime Function() _now;
+
   late final Ndk _ndk; // NDK instance managed by the service
   NwcConnection? _nwcConnection;
   final bool enableBolt12Recovery;
@@ -65,7 +72,9 @@ class NwcService implements PaymentService, Bolt12PaymentService {
     required String nwcUri,
     this.enableBolt12Recovery = true,
     Ndk? ndk,
-  }) : _nwcUri = nwcUri {
+    DateTime Function()? now,
+  })  : _nwcUri = nwcUri,
+        _now = now ?? DateTime.now {
     _ndk = ndk ??
         Ndk(
           NdkConfig(
@@ -433,7 +442,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
 
       // Determine status from the explicit NWC state first, then fall back.
       InvoiceStatus? status;
-      if (nwcResponse.state == 'expired' && nwcResponse.settleDeadline != null) {
+      if (nwcResponse.state == 'expired' &&
+          nwcResponse.settleDeadline != null) {
         // Some Alby versions report both held and canceled invoices as expired
         // after BOLT11 expiry, retaining the deadline in either case.
         status = InvoiceStatus.UNKNOWN;
@@ -509,9 +519,12 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       );
 
       if (response.errorCode != null) {
-        // NOT_FOUND etc. do not prove whether an outgoing payment completed.
         AppLogger.info(
             'NWC Service: reconcileOutgoingPayment lookup error: ${response.errorCode} - ${response.errorMessage}');
+        if (response.errorCode == 'NOT_FOUND') {
+          return _failedIfExpiredUnsent(invoice);
+        }
+        // Other errors do not prove whether an outgoing payment completed.
         return null;
       }
 
@@ -545,8 +558,46 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       return null;
     } catch (e) {
       AppLogger.info('NWC Service: Exception in reconcileOutgoingPayment: $e');
+      // NDK raises the wallet's NOT_FOUND reply as an exception.
+      if (isNwcNotFoundError(e)) return _failedIfExpiredUnsent(invoice);
       return null;
     }
+  }
+
+  /// The wallet has no record of paying [invoice]. While the invoice is
+  /// still payable that proves nothing, but once it has expired (beyond a
+  /// grace period) the wallet refuses to send it and nothing can be in
+  /// flight, so the payout has definitively failed. Left unknown it was
+  /// retried forever instead of asking the taker for a fresh invoice.
+  PayInvoiceResult? _failedIfExpiredUnsent(String invoice) {
+    final Bolt11PaymentRequest request;
+    try {
+      request = Bolt11PaymentRequest(invoice);
+    } catch (_) {
+      return null;
+    }
+    var expirySeconds = 3600; // BOLT 11 default
+    String? paymentHash;
+    for (final tag in request.tags) {
+      if (tag.type == 'expiry' && tag.data is num) {
+        expirySeconds = (tag.data as num).toInt();
+      } else if (tag.type == 'payment_hash' && tag.data is String) {
+        paymentHash = tag.data as String;
+      }
+    }
+    final expiresAt = DateTime.fromMillisecondsSinceEpoch(
+        (request.timestamp.toInt() + expirySeconds) * 1000,
+        isUtc: true);
+    if (!_now().toUtc().isAfter(expiresAt.add(_expiredSendGrace))) {
+      return null;
+    }
+    AppLogger.warning('NWC Service: wallet has no payment for expired invoice '
+        '$paymentHash; marking the payout failed.');
+    return PayInvoiceResult(
+      status: PaymentStatus.FAILED,
+      paymentId: paymentHash,
+      paymentError: 'Invoice expired before the wallet sent the payment.',
+    );
   }
 
   @override
