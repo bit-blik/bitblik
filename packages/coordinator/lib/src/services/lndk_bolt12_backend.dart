@@ -105,7 +105,13 @@ class LndkBolt12Backend {
       return _failed('Could not record the BOLT12 payment hash: $error');
     }
 
-    final payRequest = lndk.PayInvoiceRequest(invoice: fetched.invoiceHexStr);
+    // LNDK sends this amount; without one it falls back to the offer's
+    // amount and refuses an amount-less offer outright. Pay exactly the
+    // invoice amount checked above.
+    final payRequest = lndk.PayInvoiceRequest(
+      invoice: fetched.invoiceHexStr,
+      amount: Int64(invoiceMsat),
+    );
     if (feeLimitSat != null) {
       // LNDK applies fee_limit as a fixed limit in msat; the field is uint32.
       payRequest.feeLimit = (feeLimitSat * 1000).clamp(0, 0xffffffff);
@@ -117,6 +123,17 @@ class LndkBolt12Backend {
       // LNDK only returns after its last blinded path, so LND's verdict is
       // final here; without one the outcome stays unknown.
       final payment = await _track(hash);
+      if (payment == null &&
+          error is GrpcError &&
+          error.code == StatusCode.invalidArgument) {
+        // LNDK answers INVALID_ARGUMENT only from checks that run before any
+        // HTLC exists (invoice parsing, amount validation): nothing was sent.
+        return PayOfferResult(
+          status: PaymentStatus.FAILED,
+          paymentId: hash,
+          paymentError: 'LNDK refused the payment: $error',
+        );
+      }
       if (payment == null) {
         return PayOfferResult(
           status: PaymentStatus.UNKNOWN,

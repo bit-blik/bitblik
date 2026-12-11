@@ -53,6 +53,10 @@ class _Offers extends Fake implements OffersClient {
   _Offers(this.log);
   final List<String> log;
   int invoiceMsat = 10000;
+
+  /// Amount of the offer behind the invoice, null for an amount-less offer.
+  /// LNDK checks PayInvoice's amount against the offer, not the invoice.
+  int? offerMsat = 10000;
   Object? getInvoiceError;
   Object? payInvoiceError;
   GetInvoiceRequest? lastGetInvoice;
@@ -79,6 +83,10 @@ class _Offers extends Fake implements OffersClient {
     log.add('payInvoice');
     lastPayInvoice = request;
     if (payInvoiceError != null) return _Unary.error(payInvoiceError!);
+    if (offerMsat == null && !request.hasAmount()) {
+      return _Unary.error(const GrpcError.invalidArgument("Invalid amount: "
+          "Offer doesn't set an amount, so user must specify one"));
+    }
     return _Unary.value(PayInvoiceResponse(paymentPreimage: 'preimage'));
   }
 }
@@ -166,6 +174,21 @@ void main() {
     expect(offers.lastPayInvoice!.invoice, 'beef');
   });
 
+  test('an amount-less offer is paid the invoice amount', () async {
+    // 2026-12-10: the first real payout hung because PayInvoice had none.
+    offers.offerMsat = null;
+    offers.invoiceMsat = 1500000;
+    final result = await pay(amountless, amountSat: 1500);
+    expect(result.status, PaymentStatus.SUCCEEDED);
+    expect(offers.lastPayInvoice!.amount, Int64(1500000));
+  });
+
+  test('PayInvoice names the invoice amount for a fixed offer too', () async {
+    // Without one LNDK pays the offer's amount, not the invoice's.
+    await pay(tenSats);
+    expect(offers.lastPayInvoice!.amount, Int64(10000));
+  });
+
   test('a fixed-amount offer leaves the amount to the offer', () async {
     rpc.track = Stream.value(_payment(Payment_PaymentStatus.SUCCEEDED));
     await pay(tenSats);
@@ -210,6 +233,24 @@ void main() {
       rpc.track = Stream.value(
           _payment(Payment_PaymentStatus.FAILED, resolvedAt: now));
       expect((await pay(tenSats)).status, PaymentStatus.FAILED);
+    });
+
+    test('a request LNDK refused before sending is a failure', () async {
+      // LNDK answers INVALID_ARGUMENT only from checks that run before any
+      // HTLC exists: invoice parsing and amount validation.
+      offers.payInvoiceError =
+          const GrpcError.invalidArgument('Invalid amount');
+      rpc.track = Stream.error(const GrpcError.notFound('not initiated'));
+      final result = await pay(tenSats);
+      expect(result.status, PaymentStatus.FAILED);
+      expect(result.paymentId, hashHex);
+    });
+
+    test('a payment LND knows outranks a refusal', () async {
+      offers.payInvoiceError =
+          const GrpcError.invalidArgument('Invalid amount');
+      rpc.track = Stream.value(_payment(Payment_PaymentStatus.IN_FLIGHT));
+      expect((await pay(tenSats)).status, PaymentStatus.PENDING);
     });
 
     test('no answer from LND stays unknown', () async {
