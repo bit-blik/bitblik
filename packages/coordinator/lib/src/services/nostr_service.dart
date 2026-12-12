@@ -678,8 +678,8 @@ class NostrService {
       requests: _ndk.requests,
       pubkey: _signer.getPublicKey(),
       onRequest: _handleRequest,
-      waitUntilSent: (id, relays, timeout) =>
-          awaitSubscriptionSent(_ndk, id, relays, timeout),
+      waitUntilSent: (subscription, relays, timeout) =>
+          awaitSubscriptionSent(_ndk, subscription, relays, timeout),
       onError: (error) => AppLogger.warning('Coordinator RPC listener: $error'),
     );
     await listener.replace(relays);
