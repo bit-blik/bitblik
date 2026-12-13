@@ -5,7 +5,6 @@ import 'package:bip340/bip340.dart' as bip340;
 import 'package:bitblik_core/core.dart';
 import 'package:ndk/data_layer/repositories/wallets/mem_wallets_repo.dart';
 import 'package:ndk/ndk.dart';
-import 'package:ndk/domain_layer/entities/cashu/cashu_user_seedphrase.dart';
 
 import 'cli_context.dart';
 import 'coordinator_file_store.dart';

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:ndk/domain_layer/entities/cashu/cashu_user_seedphrase.dart';
 import 'package:ndk/ndk.dart';
 import 'package:ndk_core/shared/isolates/isolate_manager.dart';
 import 'package:ndk_flutter/ndk_flutter.dart';
