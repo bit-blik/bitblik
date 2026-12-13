@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Make flutter_webrtc_zxing buildable for iOS.
+#
+# The pub.dev release ships its iOS Swift package (and podspec) without the
+# Sources/ directory: upstream expects a local clone, a run of
+# scripts/update_ios_macos_src.sh and a path override (see the package
+# README). Without it Xcode fails with "target 'flutter_webrtc_zxing'
+# referenced in product 'flutter-webrtc-zxing' is empty".
+#
+# This does the same from the hosted package, whose src/ already bundles
+# zxing-cpp: copy it to .dart_tool/vendor/, fill ios/.../Sources from src/
+# with the sources zxing's CMake build would compile and the Version.h it
+# generates, point the workspace at the copy via
+# a (gitignored) root pubspec_overrides.yaml, and run `flutter pub get`.
+#
+# Meant for CI; locally it rewrites pubspec.lock to the path dependency.
+# Undo with: rm pubspec_overrides.yaml && git checkout pubspec.lock && flutter pub get
+#
+# Needs: flutter, python3, rsync, cmake (all present on GitHub macOS runners).
+set -euo pipefail
+
+package=flutter_webrtc_zxing
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+lock="$repo/pubspec.lock"
+overrides="$repo/pubspec_overrides.yaml"
+vendor_rel=".dart_tool/vendor/$package"
+vendor="$repo/$vendor_rel"
+
+die() { echo "error: $*" >&2; exit 1; }
+
+[ -f "$repo/pubspec.yaml" ] || die "workspace root not found at $repo"
+[ ! -e "$overrides" ] || die "$overrides already exists; remove it to re-vendor"
+
+# Hosted version pinned in the lockfile.
+version="$(awk -v pkg="  $package:" '
+  $0 == pkg { found = 1; next }
+  found && /^  [^ ]/ { exit }
+  found && $1 == "version:" { gsub(/"/, "", $2); print $2; exit }
+' "$lock")"
+[ -n "$version" ] || die "$package not found in $lock"
+
+pub_cache="${PUB_CACHE:-$HOME/.pub-cache}"
+hosted="$pub_cache/hosted/pub.dev/$package-$version"
+if [ ! -d "$hosted" ]; then
+  (cd "$repo" && flutter pub get > /dev/null)
+fi
+[ -d "$hosted" ] || die "$hosted missing after flutter pub get"
+
+echo "vendoring $package $version from $hosted"
+rm -rf "$vendor"
+mkdir -p "$vendor"
+cp -R "$hosted/." "$vendor/"
+chmod -R u+w "$vendor"
+
+# Same layout as upstream scripts/update_ios_macos_src.sh, iOS only, except
+# for which zxing-cpp sources are copied: SwiftPM compiles every source file
+# under Sources/, while zxing's CMake build picks a subset (no libzint, the
+# experimental writer backend, which does not compile there). Configure
+# zxing like the Android build does (src/CMakeLists.txt: ZXING_WRITERS ON)
+# and copy exactly the sources CMake compiles, taken from its file API, plus
+# the headers (minus libzint, which only ZXING_USE_ZINT builds include) and
+# the generated Version.h.
+src="$vendor/src"
+zxing_core="$src/zxing/core"
+ios_src="$vendor/ios/$package/Sources/$package/src"
+[ -f "$zxing_core/Version.h.in" ] || die "$zxing_core/Version.h.in missing; package layout changed"
+mkdir -p "$ios_src/zxing"
+rsync -aL --exclude '*.txt' --exclude 'zxing/' "$src/" "$ios_src/"
+rsync -aL --exclude 'libzint/' --include '*/' --include '*.h' --exclude '*' "$zxing_core/src/" "$ios_src/zxing/"
+
+cmake_build="$(mktemp -d)"
+trap 'rm -rf "$cmake_build"' EXIT
+mkdir -p "$cmake_build/.cmake/api/v1/query"
+touch "$cmake_build/.cmake/api/v1/query/codemodel-v2"
+cmake -S "$zxing_core" -B "$cmake_build" -DZXING_WRITERS=ON > "$cmake_build/configure.log" 2>&1 \
+  || { cat "$cmake_build/configure.log" >&2; die "cmake configure failed"; }
+version_h="$(find "$cmake_build" -name Version.h -print -quit)"
+[ -n "$version_h" ] || die "cmake did not generate Version.h"
+cp "$version_h" "$ios_src/zxing/Version.h"
+
+# Sources of the ZXing target, relative to zxing core/src.
+python3 - "$cmake_build" "$zxing_core/src" > "$cmake_build/sources.txt" <<'EOF'
+import glob, json, os, sys
+
+build, core_src = sys.argv[1], os.path.realpath(sys.argv[2])
+reply = os.path.join(build, ".cmake/api/v1/reply")
+index = json.load(open(glob.glob(os.path.join(reply, "index-*.json"))[0]))
+codemodel = next(o for o in index["objects"] if o["kind"] == "codemodel")
+model = json.load(open(os.path.join(reply, codemodel["jsonFile"])))
+targets = model["configurations"][0]["targets"]
+target = next(t for t in targets if t["name"] == "ZXing")
+detail = json.load(open(os.path.join(reply, target["jsonFile"])))
+source_dir = model["paths"]["source"]
+for source in detail["sources"]:
+    if "compileGroupIndex" not in source:
+        continue
+    path = os.path.realpath(os.path.join(source_dir, source["path"]))
+    if path.startswith(core_src + os.sep):  # skips CMake's generated PCH stub
+        print(os.path.relpath(path, core_src))
+EOF
+[ -s "$cmake_build/sources.txt" ] || die "cmake reported no ZXing sources"
+rsync -aL --files-from="$cmake_build/sources.txt" "$zxing_core/src/" "$ios_src/zxing/"
+
+sources=$(find "$ios_src" -name '*.cpp' -o -name '*.c' | wc -l | tr -d ' ')
+echo "copied $sources C/C++ sources to ${ios_src#"$repo/"}"
+
+cat > "$overrides" <<EOF
+# Generated by packages/app/tool/vendor_zxing_ios.sh (iOS builds). Do not commit.
+dependency_overrides:
+  $package:
+    path: $vendor_rel
+EOF
+
+(cd "$repo" && flutter pub get > /dev/null)
+echo "$package now resolves to $vendor_rel"

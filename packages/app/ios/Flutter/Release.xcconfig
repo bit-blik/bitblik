@@ -2,3 +2,6 @@
 BUNDLE_DISPLAY_NAME = bitblik
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon-bitblik
 LAUNCH_SCREEN_STORYBOARD = LaunchScreen
+
+// CI-only manual signing (tool/ios_ci_signing.sh); absent locally.
+#include? "Signing.xcconfig"

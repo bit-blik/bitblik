@@ -32,3 +32,6 @@ Runner/GeneratedPluginRegistrant.*
 !default.mode2v3
 !default.pbxuser
 !default.perspectivev3
+
+# Written by tool/ios_ci_signing.sh on CI
+Flutter/Signing.xcconfig

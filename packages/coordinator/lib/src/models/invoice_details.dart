@@ -19,6 +19,10 @@ class InvoiceDetails {
   /// This permits cancellation of an overdue pending offer, not an active trade.
   final bool hasAmbiguousHoldExpiry;
 
+  /// The wallet answered and has no invoice with this hash. Unlike [error]
+  /// alone, this is not a transport or availability failure.
+  final bool notFound;
+
   InvoiceDetails({
     this.type,
     this.invoice,
@@ -35,6 +39,7 @@ class InvoiceDetails {
     this.status,
     this.error,
     this.hasAmbiguousHoldExpiry = false,
+    this.notFound = false,
   });
 
   // Consider adding a factory constructor fromMap if needed, or toJson

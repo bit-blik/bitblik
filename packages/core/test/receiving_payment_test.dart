@@ -68,7 +68,7 @@ void main() {
     expect(() => bip321ForBolt12Offer(invoice), throwsFormatException);
   });
 
-  test('BOLT12 coordinator prefers a BIP-321 BOLT12 receiving wallet', () {
+  test('BOLT12 coordinator respects the compatible default receiving wallet', () {
     final bolt11Wallet = _ReceivingWallet(
       'bolt11-default',
       bolt11: true,
@@ -87,6 +87,21 @@ void main() {
         [bolt11Wallet, bolt12Wallet],
         coordinatorSupportsBolt12: true,
         defaultWallet: bolt11Wallet,
+      ),
+      same(bolt11Wallet),
+    );
+    expect(
+      selectReceivingWalletForCoordinator(
+        [bolt11Wallet, bolt12Wallet],
+        coordinatorSupportsBolt12: true,
+        defaultWallet: bolt12Wallet,
+      ),
+      same(bolt12Wallet),
+    );
+    expect(
+      selectReceivingWalletForCoordinator(
+        [bolt11Wallet, bolt12Wallet],
+        coordinatorSupportsBolt12: true,
       ),
       same(bolt12Wallet),
     );

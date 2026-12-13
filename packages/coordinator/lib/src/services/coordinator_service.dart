@@ -620,6 +620,15 @@ class CoordinatorService {
   final Map<String, Timer> _pendingOfferTimeouts = {};
   final Map<String, Future<void>> _pendingOfferWork = {};
   final Set<String> _pendingNeedsLookup = {};
+  // Intents whose wallet reported no such invoice: next lookup time and the
+  // current backoff, so a missing invoice is not queried every sweep.
+  final Map<String, ({DateTime next, Duration delay})> _pendingMissing = {};
+  static const _pendingMissingFirstDelay = Duration(minutes: 1);
+  static const _pendingMissingMaxDelay = Duration(hours: 1);
+
+  /// How long after its expiry a pending intent the wallet has never heard of
+  /// is kept. Covers a temporarily wrong or restored wallet answering lookups.
+  static const pendingMissingRetention = Duration(hours: 24);
   Timer? _pendingRecoveryTimer;
   Future<void>? _pendingRecovery;
   String? _pendingRecoveryCursor;
@@ -1100,6 +1109,8 @@ class CoordinatorService {
           index += 2) {
         await Future.wait(intents.skip(index).take(2).map((intent) async {
           final hash = intent.paymentHash;
+          final missing = _pendingMissing[hash];
+          if (missing != null && _clock.now().isBefore(missing.next)) return;
           _pendingOffers.putIfAbsent(hash, () => intent);
           await _withPendingOffer(hash, () => _reconcilePendingOffer(hash));
         }));
@@ -1145,6 +1156,11 @@ class CoordinatorService {
         .lookupInvoice(paymentHashHex: hash)
         .timeout(const Duration(seconds: 5));
     if (_shuttingDown) return;
+    if (details.notFound && details.paymentHash == hash) {
+      await _handleMissingPendingInvoice(hash, intent);
+      return;
+    }
+    _pendingMissing.remove(hash);
     if (details.error != null ||
         details.paymentHash != hash ||
         details.type == 'outgoing') return;
@@ -1175,6 +1191,30 @@ class CoordinatorService {
         AppLogger.warning(
             'Pending offer $hash has no recoverable hold state; retained');
     }
+  }
+
+  /// The wallet has no invoice for this intent, typically because invoice
+  /// creation failed after the intent was saved. Such an invoice cannot have
+  /// been paid to this wallet, so the intent is removed once it has been
+  /// expired for [pendingMissingRetention]. Until then lookups back off.
+  Future<void> _handleMissingPendingInvoice(
+      String hash, PendingOfferIntent intent) async {
+    final now = _clock.now().toUtc();
+    if (!now.isBefore(intent.expiresAt.add(pendingMissingRetention))) {
+      AppLogger.warning('Pending offer $hash: wallet has no such invoice '
+          '${pendingMissingRetention.inHours}h after expiry; removing intent');
+      _pendingMissing.remove(hash);
+      await _clearPendingOffer(hash, reason: 'wallet has no such invoice');
+      return;
+    }
+    final previous = _pendingMissing[hash]?.delay;
+    var delay = previous == null ? _pendingMissingFirstDelay : previous * 2;
+    if (delay > _pendingMissingMaxDelay) delay = _pendingMissingMaxDelay;
+    if (previous == null) {
+      AppLogger.warning('Pending offer $hash: wallet has no such invoice; '
+          'retained until ${pendingMissingRetention.inHours}h after expiry');
+    }
+    _pendingMissing[hash] = (next: now.add(delay), delay: delay);
   }
 
   Future<void> _removeInvoiceSubscription(String paymentHashHex) async {
@@ -1227,6 +1267,7 @@ class CoordinatorService {
   }) async {
     await _dbService.deletePendingOfferIntent(paymentHashHex);
     _pendingNeedsLookup.remove(paymentHashHex);
+    _pendingMissing.remove(paymentHashHex);
     _pendingOfferTimeouts.remove(paymentHashHex)?.cancel();
     _pendingOffers.remove(paymentHashHex);
     await _removeInvoiceSubscription(paymentHashHex);

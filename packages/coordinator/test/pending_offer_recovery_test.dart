@@ -38,6 +38,7 @@ void main() {
   late Completer<void>? saveGate;
   late Completer<CreateHoldInvoiceResult>? invoiceGate;
   late bool lookupFails;
+  late bool walletNotFound;
   late Map<String, OfferInitiationReceipt> receipts;
   late bool loseClaimAck;
   late bool failInvoiceSave;
@@ -96,6 +97,7 @@ void main() {
     failInsert = false;
     loseInsertAck = false;
     lookupFails = false;
+    walletNotFound = false;
     receipts = {};
     loseClaimAck = false;
     failInvoiceSave = false;
@@ -184,7 +186,12 @@ void main() {
             invoice: lookupInvoice,
             status: walletState,
             hasAmbiguousHoldExpiry: walletHasAmbiguousHoldExpiry,
-            error: lookupFails ? 'wallet unavailable' : null));
+            notFound: walletNotFound,
+            error: walletNotFound
+                ? 'NOT_FOUND'
+                : lookupFails
+                    ? 'wallet unavailable'
+                    : null));
     when(wallet.subscribeToInvoiceUpdates(
             paymentHashHex: anyNamed('paymentHashHex')))
         .thenAnswer((_) {
@@ -490,6 +497,59 @@ void main() {
     expect(walletCreates, 1);
     verifyNever(
         wallet.cancelInvoice(paymentHashHex: anyNamed('paymentHashHex')));
+  });
+
+  test('invoice unknown to wallet is removed only after retention', () async {
+    await service.shutdown();
+    service = await createService(backendType: 'nwc');
+    await initiate();
+    final expiresAt = intents.values.single.expiresAt;
+    walletNotFound = true;
+    clearInteractions(wallet);
+
+    // Backs off: one lookup, then none until the delay has passed.
+    await service.reconcilePendingOffers();
+    await service.reconcilePendingOffers();
+    verify(wallet.lookupInvoice(paymentHashHex: anyNamed('paymentHashHex')))
+        .called(1);
+    now = now.add(const Duration(minutes: 1));
+    await service.reconcilePendingOffers();
+    verify(wallet.lookupInvoice(paymentHashHex: anyNamed('paymentHashHex')))
+        .called(1);
+    expect(intents, hasLength(1));
+
+    // Still retained just before expiry + retention.
+    now = expiresAt
+        .add(CoordinatorService.pendingMissingRetention)
+        .subtract(const Duration(seconds: 1));
+    await service.reconcilePendingOffers();
+    expect(intents, hasLength(1));
+
+    now = now.add(const Duration(hours: 2));
+    await service.reconcilePendingOffers();
+    expect(intents, isEmpty);
+    expect(offers, isEmpty);
+    verifyNever(
+        wallet.cancelInvoice(paymentHashHex: anyNamed('paymentHashHex')));
+  });
+
+  test('wallet transport errors never remove an expired intent', () async {
+    await initiate();
+    lookupFails = true;
+    now = now.add(const Duration(days: 30));
+    await service.reconcilePendingOffers();
+    expect(intents, hasLength(1));
+  });
+
+  test('a found invoice resets the missing-invoice backoff', () async {
+    await initiate();
+    walletNotFound = true;
+    await service.reconcilePendingOffers();
+    walletNotFound = false;
+    walletState = InvoiceStatus.ACCEPTED;
+    now = now.add(const Duration(minutes: 1));
+    await service.reconcilePendingOffers();
+    expect(offers, hasLength(1));
   });
 
   test('authoritative cancellation clears intent, not transport error',

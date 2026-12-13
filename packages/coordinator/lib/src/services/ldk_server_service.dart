@@ -517,6 +517,7 @@ class LdkServerService implements PaymentService, Bolt12PaymentService {
           paymentHash: hash,
           status: InvoiceStatus.UNKNOWN,
           error: 'ldk-server payment not found.',
+          notFound: true,
         );
       }
       _requirePayment(

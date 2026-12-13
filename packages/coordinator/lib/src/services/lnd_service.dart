@@ -446,6 +446,7 @@ class LndService implements PaymentService {
       return InvoiceDetails(
         paymentHash: paymentHashHex,
         error: 'LND: Error looking up invoice: ${e.toString()}',
+        notFound: e is GrpcError && e.code == StatusCode.notFound,
       );
     }
   }
