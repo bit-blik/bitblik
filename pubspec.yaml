@@ -12,40 +12,40 @@ workspace:
   - packages/telegram_bot
 
 # ndk_core is not published yet, so the whole NDK family comes from one NDK
-# master commit (relaystr/ndk master, 2026-12-13).
+# master commit (relaystr/ndk master, 2026-12-15).
 dependency_overrides:
   ndk:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk
-      ref: cc7e3b3ce4fc49eb762272366b96bfd41334a2ca
+      ref: 55816d8d19aadc917b9e3d1b7784087e94f2038d
   ndk_core:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_core
-      ref: cc7e3b3ce4fc49eb762272366b96bfd41334a2ca
+      ref: 55816d8d19aadc917b9e3d1b7784087e94f2038d
   ndk_blossom:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_blossom
-      ref: cc7e3b3ce4fc49eb762272366b96bfd41334a2ca
+      ref: 55816d8d19aadc917b9e3d1b7784087e94f2038d
   ndk_cashu:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_cashu
-      ref: cc7e3b3ce4fc49eb762272366b96bfd41334a2ca
+      ref: 55816d8d19aadc917b9e3d1b7784087e94f2038d
   ndk_flutter:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_flutter
-      ref: cc7e3b3ce4fc49eb762272366b96bfd41334a2ca
+      ref: 55816d8d19aadc917b9e3d1b7784087e94f2038d
   ndk_drift:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/drift
-      ref: cc7e3b3ce4fc49eb762272366b96bfd41334a2ca
+      ref: 55816d8d19aadc917b9e3d1b7784087e94f2038d
   ndk_objectbox:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/objectbox
-      ref: cc7e3b3ce4fc49eb762272366b96bfd41334a2ca
+      ref: 55816d8d19aadc917b9e3d1b7784087e94f2038d

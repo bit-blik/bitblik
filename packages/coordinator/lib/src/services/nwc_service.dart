@@ -535,7 +535,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
         return PayInvoiceResult(
           status: PaymentStatus.SUCCEEDED,
           paymentId: response.paymentHash,
-          paymentPreimage: response.preimage.isEmpty ? null : response.preimage,
+          paymentPreimage:
+              (response.preimage?.isEmpty ?? true) ? null : response.preimage,
           // NWC reports fees in msats; PayInvoiceResult.feeSat is in sats.
           feeSat: (response.feesPaid / 1000).round(),
         );
