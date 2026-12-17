@@ -404,13 +404,15 @@ class CoordinatorService {
   late final List<String> _supportedCurrencies;
 
   // Reservation timeout configuration
-  late final int _reservationTimeoutSeconds;
+  late final int? _reservationTimeoutSeconds;
 
-  /// Reservation window in seconds, read from the `reserved` state in the YAML
-  /// definition (with the configured value as a defensive fallback).
+  /// Reservation window in seconds. Environment configuration overrides the
+  /// flow's fixed YAML timeout; YAML remains the fallback for deployments that
+  /// do not configure RESERVATION_SECONDS.
   int get _reservationSeconds {
-    return _flowEngine.timeoutFor('reserved')?.durationSeconds ??
-        _reservationTimeoutSeconds;
+    return _reservationTimeoutSeconds ??
+        _flowEngine.timeoutFor('reserved')?.durationSeconds ??
+        33;
   }
 
   // Funded expire timeout configuration
@@ -770,7 +772,7 @@ class CoordinatorService {
             .toList();
 
     _reservationTimeoutSeconds =
-        int.tryParse(_env['RESERVATION_SECONDS'] ?? '') ?? 33;
+        int.tryParse(_env['RESERVATION_SECONDS'] ?? '');
     _fundedExpireTimeoutSeconds =
         int.tryParse(_env['FUNDED_EXPIRY_SECONDS'] ?? '') ?? 600;
     _takerChargedAutoConfirmTimeoutSeconds =
