@@ -169,6 +169,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       (NwcNotification notification) {
         AppLogger.info(
             'NWC Service: Internal NWC Notification: ${notification.notificationType} for hash ${notification.paymentHash}');
+        final paymentHash = notification.paymentHash;
+        if (paymentHash == null) return;
         InvoiceStatus status; // Use InvoiceStatus from interface
         // Assuming notification.notificationType is a String.
         // NwcNotification.kHoldInvoiceAccepted is assumed to be a valid string constant.
@@ -187,8 +189,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
           default:
             status = InvoiceStatus.UNKNOWN; // Use InvoiceStatus from interface
         }
-        _invoiceSubscriptionController.add(InvoiceUpdate(
-            paymentHash: notification.paymentHash, status: status));
+        _invoiceSubscriptionController
+            .add(InvoiceUpdate(paymentHash: paymentHash, status: status));
       },
       onError: (error) {
         AppLogger.info(

@@ -1297,8 +1297,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "packages/ndk"
-      ref: "e454fd360f7897b941346e9c3f04747689f5b511"
-      resolved-ref: "e454fd360f7897b941346e9c3f04747689f5b511"
+      ref: "095a187bb70ac3985b52202bf00636b334654192"
+      resolved-ref: "095a187bb70ac3985b52202bf00636b334654192"
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.11.0-dev.3"
@@ -1306,8 +1306,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "packages/ndk_blossom"
-      ref: "e454fd360f7897b941346e9c3f04747689f5b511"
-      resolved-ref: "e454fd360f7897b941346e9c3f04747689f5b511"
+      ref: "095a187bb70ac3985b52202bf00636b334654192"
+      resolved-ref: "095a187bb70ac3985b52202bf00636b334654192"
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.1.0-dev.0"
@@ -1315,8 +1315,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "packages/ndk_cashu"
-      ref: "e454fd360f7897b941346e9c3f04747689f5b511"
-      resolved-ref: "e454fd360f7897b941346e9c3f04747689f5b511"
+      ref: "095a187bb70ac3985b52202bf00636b334654192"
+      resolved-ref: "095a187bb70ac3985b52202bf00636b334654192"
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.1.0-dev.0"
@@ -1324,8 +1324,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "packages/ndk_core"
-      ref: "e454fd360f7897b941346e9c3f04747689f5b511"
-      resolved-ref: "e454fd360f7897b941346e9c3f04747689f5b511"
+      ref: "095a187bb70ac3985b52202bf00636b334654192"
+      resolved-ref: "095a187bb70ac3985b52202bf00636b334654192"
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.1.0"
@@ -1333,8 +1333,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "packages/drift"
-      ref: "e454fd360f7897b941346e9c3f04747689f5b511"
-      resolved-ref: "e454fd360f7897b941346e9c3f04747689f5b511"
+      ref: "095a187bb70ac3985b52202bf00636b334654192"
+      resolved-ref: "095a187bb70ac3985b52202bf00636b334654192"
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.2.1-dev.2"
@@ -1342,8 +1342,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "packages/ndk_flutter"
-      ref: "e454fd360f7897b941346e9c3f04747689f5b511"
-      resolved-ref: "e454fd360f7897b941346e9c3f04747689f5b511"
+      ref: "095a187bb70ac3985b52202bf00636b334654192"
+      resolved-ref: "095a187bb70ac3985b52202bf00636b334654192"
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.10.3-dev.3"
@@ -1351,8 +1351,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: "packages/objectbox"
-      ref: "e454fd360f7897b941346e9c3f04747689f5b511"
-      resolved-ref: "e454fd360f7897b941346e9c3f04747689f5b511"
+      ref: "095a187bb70ac3985b52202bf00636b334654192"
+      resolved-ref: "095a187bb70ac3985b52202bf00636b334654192"
       url: "https://github.com/relaystr/ndk.git"
     source: git
     version: "0.3.1-dev.2"

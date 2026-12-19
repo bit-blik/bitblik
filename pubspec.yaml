@@ -18,34 +18,34 @@ dependency_overrides:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk
-      ref: e454fd360f7897b941346e9c3f04747689f5b511
+      ref: 095a187bb70ac3985b52202bf00636b334654192
   ndk_core:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_core
-      ref: e454fd360f7897b941346e9c3f04747689f5b511
+      ref: 095a187bb70ac3985b52202bf00636b334654192
   ndk_blossom:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_blossom
-      ref: e454fd360f7897b941346e9c3f04747689f5b511
+      ref: 095a187bb70ac3985b52202bf00636b334654192
   ndk_cashu:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_cashu
-      ref: e454fd360f7897b941346e9c3f04747689f5b511
+      ref: 095a187bb70ac3985b52202bf00636b334654192
   ndk_flutter:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/ndk_flutter
-      ref: e454fd360f7897b941346e9c3f04747689f5b511
+      ref: 095a187bb70ac3985b52202bf00636b334654192
   ndk_drift:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/drift
-      ref: e454fd360f7897b941346e9c3f04747689f5b511
+      ref: 095a187bb70ac3985b52202bf00636b334654192
   ndk_objectbox:
     git:
       url: https://github.com/relaystr/ndk.git
       path: packages/objectbox
-      ref: e454fd360f7897b941346e9c3f04747689f5b511
+      ref: 095a187bb70ac3985b52202bf00636b334654192
