@@ -24,6 +24,7 @@ import '../models/pay_invoice_result.dart';
 import '../models/pay_offer_result.dart';
 import '../models/payment_status.dart' as domain;
 import 'bolt12_offer_parser.dart';
+import 'hold_invoice_policy.dart';
 import 'payment_service.dart';
 import 'payment_diagnostics.dart';
 
@@ -43,7 +44,10 @@ class _ClaimablePayment {
   final String paymentId;
   final int amountMsat;
 
-  const _ClaimablePayment(this.paymentId, this.amountMsat);
+  /// Block height at which LDK returns the payment, when the event named one.
+  final int? claimDeadline;
+
+  const _ClaimablePayment(this.paymentId, this.amountMsat, this.claimDeadline);
 }
 
 abstract interface class LdkServerClientAdapter {
@@ -404,7 +408,8 @@ class LdkServerService implements PaymentService, Bolt12PaymentService {
           unawaited(_failClaimablePayment(paymentId));
           return;
         }
-        _claimablePayments[hash] = _ClaimablePayment(paymentId, amountMsat);
+        _claimablePayments[hash] = _ClaimablePayment(paymentId, amountMsat,
+            event.hasClaimDeadline() ? event.claimDeadline : null);
         _paymentIdsByHash[hash] = paymentId;
         AppLogger.info(
             'ldk-server invoice ${_prefix(hash)} claimable${event.hasClaimDeadline() ? ' until block ${event.claimDeadline}' : ''}.');
@@ -472,6 +477,7 @@ class LdkServerService implements PaymentService, Bolt12PaymentService {
       description: ldk_types.Bolt11InvoiceDescription(direct: memo),
       expirySecs: 86400,
       paymentHash: hash,
+      minFinalCltvExpiryDelta: kMinHoldCltvDelta,
     );
     final response = await _rpc(
       'create hold invoice',
@@ -505,6 +511,12 @@ class LdkServerService implements PaymentService, Bolt12PaymentService {
       onCancel: () => subscription?.cancel(),
     );
     return controller.stream;
+  }
+
+  @override
+  Future<int?> getBlockHeight() async {
+    final info = await _rpc('read node info', _requireAdapter().getNodeInfo());
+    return info.hasCurrentBestBlock() ? info.currentBestBlock.height : null;
   }
 
   @override
@@ -550,6 +562,7 @@ class LdkServerService implements PaymentService, Bolt12PaymentService {
             ? payment.latestUpdateTimestamp.toInt()
             : null,
         status: status,
+        settleDeadline: _claimablePayments[hash]?.claimDeadline,
       );
     } catch (error) {
       return InvoiceDetails(

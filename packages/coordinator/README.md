@@ -64,6 +64,9 @@ Copy your `admin.macaroon` and `tls.cert` files from your LND.
 
 generate a new NWC connection with supported permission `make_hold_invoice` and paste it to the `NWC_URI` field in the `docker-compose.yml`
 
+The wallet must give hold invoices a final CLTV delta of at least 144 blocks, by
+default or through `min_cltv_expiry_delta`. Offers are refused otherwise.
+
 #### ldk-server
 
 Copy `tls.crt` from the ldk-server data/configuration directory and copy its

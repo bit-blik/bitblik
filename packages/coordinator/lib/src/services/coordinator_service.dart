@@ -22,7 +22,9 @@ import 'database_service.dart';
 import 'ldk_server_service.dart';
 import 'lnd_service.dart';
 import 'nwc_service.dart';
+import 'hold_invoice_policy.dart';
 import 'payment_service.dart';
+import '../models/invoice_details.dart';
 import '../models/invoice_status.dart';
 import '../models/invoice_update.dart';
 import '../models/pay_invoice_result.dart';
@@ -41,11 +43,13 @@ import '../logging/app_logger.dart';
 // The YAML-driven offer flow shares this library's privates so it can reach the
 // coordinator's common services without widening its public API.
 part 'coordinator_flow_generic.dart';
+part 'coordinator_hold_guard.dart';
 // Flow action implementations (one file per yml action keyword).
 part 'actions/all_actions.dart';
 part 'actions/common/accept_taker_invoice.dart';
 part 'actions/common/accept_taker_payout.dart';
 part 'actions/common/assert_assigned_taker.dart';
+part 'actions/common/assert_hold_live.dart';
 part 'actions/common/cancel_hold_invoice.dart';
 part 'actions/common/cancel_reservation.dart';
 part 'actions/common/clear_taker_fields.dart';
@@ -54,6 +58,7 @@ part 'actions/common/refund_maker.dart';
 part 'actions/common/reject_reused_code.dart';
 part 'actions/common/require_maker_refund_invoice.dart';
 part 'actions/common/require_maker_refund_payout.dart';
+part 'actions/common/require_secured_hold.dart';
 part 'actions/common/resolve_taker_invoice.dart';
 part 'actions/common/resolve_taker_payout.dart';
 part 'actions/common/reserve_taker.dart';
@@ -632,6 +637,7 @@ class CoordinatorService {
   /// is kept. Covers a temporarily wrong or restored wallet answering lookups.
   static const pendingMissingRetention = Duration(hours: 24);
   Timer? _pendingRecoveryTimer;
+  Timer? _holdCheckTimer;
   Future<void>? _pendingRecovery;
   String? _pendingRecoveryCursor;
   bool _shuttingDown = false;
@@ -1170,7 +1176,8 @@ class CoordinatorService {
         intent.data['initiationInvoiceSaved'] != true &&
         (details.status == InvoiceStatus.OPEN ||
             details.status == InvoiceStatus.ACCEPTED) &&
-        details.invoice?.isNotEmpty == true) {
+        details.invoice?.isNotEmpty == true &&
+        (holdInvoiceCltvDelta(details.invoice!) ?? 0) >= kMinHoldCltvDelta) {
       await _dbService.saveOfferInitiationInvoice(hash, details.invoice!);
       intent.data['initiationInvoiceSaved'] = true;
     }
@@ -2104,6 +2111,9 @@ class CoordinatorService {
       _pendingRecoveryTimer ??= Timer.periodic(const Duration(seconds: 30),
           (_) => unawaited(reconcilePendingOffers()));
       unawaited(reconcilePendingOffers());
+      _holdCheckTimer ??= Timer.periodic(
+          const Duration(minutes: 1), (_) => unawaited(flow.checkHolds()));
+      unawaited(flow.checkHolds());
     }
 
     AppLogger.info('Nostr service set for status update publishing');
@@ -2197,6 +2207,7 @@ class CoordinatorService {
   Future<void> shutdown() async {
     _shuttingDown = true;
     _pendingRecoveryTimer?.cancel();
+    _holdCheckTimer?.cancel();
     _pendingRecoveryTimer = null;
     await _telegramCleanup?.close();
     _backendRetryTimer?.cancel();
@@ -2606,6 +2617,20 @@ class CoordinatorService {
         memo: memo,
         paymentHashHex: paymentHashHex);
     holdInvoice = backendResponse.invoice;
+    final cltvDelta = holdInvoiceCltvDelta(holdInvoice);
+    if (cltvDelta == null || cltvDelta < kMinHoldCltvDelta) {
+      // The wallet could return the payment in the middle of a trade. Nobody
+      // has seen this invoice, so dropping the intent cannot lose a payment.
+      AppLogger.severe('Refusing hold invoice with a final CLTV delta of '
+          '${cltvDelta ?? 'unknown'}; at least $kMinHoldCltvDelta blocks are '
+          'needed. Update or replace the $_paymentBackendType wallet.');
+      await _clearPendingOffer(paymentHashHex, reason: 'hold time too short');
+      unawaited(_paymentBackend!
+          .cancelInvoice(paymentHashHex: paymentHashHex)
+          .then<void>((_) {}, onError: (_) {}));
+      throw StateError('The coordinator wallet cannot hold payments long '
+          'enough for a safe trade');
+    }
     if (backendResponse.paymentHash.isNotEmpty) {
       if (_paymentBackendType == 'nwc' &&
           backendResponse.paymentHash != paymentHashHex) {

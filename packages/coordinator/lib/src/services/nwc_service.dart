@@ -20,6 +20,7 @@ import '../models/pay_offer_result.dart';
 import '../models/bolt12_offer_info.dart';
 import '../models/payment_status.dart';
 // Import the interface
+import 'hold_invoice_policy.dart';
 import 'payment_service.dart';
 import 'bolt12_offer_parser.dart';
 import '../logging/app_logger.dart';
@@ -237,6 +238,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
         paymentHash: paymentHashHex,
         description: memo, // Use memo as description
         expiry: _holdInvoiceExpirySeconds,
+        // A wallet may ignore this; the coordinator checks the invoice itself.
+        minCltvExpiryDelta: kMinHoldCltvDelta,
         timeout: _makeHoldInvoiceTimeout,
       );
       if (response.errorCode != null) {
@@ -418,6 +421,14 @@ class NwcService implements PaymentService, Bolt12PaymentService {
   }
 
   @override
+  Future<int?> getBlockHeight() async {
+    if (_nwcConnection == null) throw Exception('NWC Service: Not connected.');
+    final info = await _ndk.nwc
+        .getInfo(_nwcConnection!, timeout: const Duration(seconds: 8));
+    return info.blockHeight;
+  }
+
+  @override
   Future<InvoiceDetails> lookupInvoice({required String paymentHashHex}) async {
     if (_nwcConnection == null) {
       throw Exception('NWC Service: Not connected.');
@@ -478,6 +489,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
         createdAt: nwcResponse.createdAt,
         expiresAt: nwcResponse.expiresAt,
         settledAt: nwcResponse.settledAt,
+        settleDeadline: nwcResponse.settleDeadline,
         // metadata: nwcResponse.metadata, // Removed as NWC response doesn't have this directly
         status: status, // Inferred status
         hasAmbiguousHoldExpiry: nwcResponse.state == 'expired' &&

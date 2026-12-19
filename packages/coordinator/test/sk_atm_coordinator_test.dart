@@ -15,6 +15,7 @@ import 'package:http/testing.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
+import 'hold_invoice_fixture.dart';
 import 'test_mocks.mocks.dart';
 
 class _FakeTelegramService extends TelegramService {
@@ -411,7 +412,7 @@ void main() {
               memo: anyNamed('memo'),
               paymentHashHex: anyNamed('paymentHashHex')))
           .thenAnswer((invocation) async => CreateHoldInvoiceResult(
-                invoice: 'lnbc_funded_invoice',
+                invoice: holdInvoice(),
                 paymentHash: invocation
                     .namedArguments[const Symbol('paymentHashHex')] as String,
               ));
@@ -663,9 +664,11 @@ void main() {
 
     setUp(() async {
       db = MockDatabaseService();
+      final wallet = MockPaymentService();
+      stubHold(wallet);
       svc = CoordinatorService(
         db,
-        paymentServiceForTest: MockPaymentService(),
+        paymentServiceForTest: wallet,
         clock: const Clock(),
         telegramServiceForTest: _FakeTelegramService(),
         paymentSystemIdForTest: 'sk',
