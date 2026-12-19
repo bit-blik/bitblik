@@ -1,7 +1,7 @@
 import 'package:bitblik/i18n/gen/strings.g.dart';
 import 'package:bitblik/src/screens/maker_flow/twint_shop_qr_scanner_screen.dart';
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const payload = 'Q4SIXZB8VXJ5000000000710CHF00025837';

@@ -181,6 +181,9 @@ message Bolt11ReceiveForHashRequest {
   // The hex-encoded 32-byte payment hash to use for the invoice.
   // Use a new payment hash for each invoice. Reuse is unsafe and can cause loss of funds.
   string payment_hash = 4;
+
+  // The minimum final CLTV expiry delta to encode in the invoice. If unset, the server's default is used.
+  optional uint32 min_final_cltv_expiry_delta = 5;
 }
 
 // The response for the `Bolt11ReceiveForHash` RPC. On failure, a gRPC error status is returned.

@@ -57,6 +57,10 @@ abstract class PaymentService {
   /// Returns an [InvoiceDetails] object.
   Future<InvoiceDetails> lookupInvoice({required String paymentHashHex});
 
+  /// Current chain height, to compare with [InvoiceDetails.settleDeadline].
+  /// Null when the backend does not report it.
+  Future<int?> getBlockHeight();
+
   /// Reconcile a possibly-completed outgoing payment for [invoice].
   ///
   /// [payInvoice] is not idempotent: a timeout or transport error does not

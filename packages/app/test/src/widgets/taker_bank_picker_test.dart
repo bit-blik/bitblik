@@ -3,7 +3,7 @@ import 'package:bitblik/src/services/nostr_service.dart'
     show reservedOfferFromResult;
 import 'package:bitblik/src/widgets/taker_bank_picker.dart';
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Offer skOffer({

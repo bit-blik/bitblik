@@ -4,7 +4,7 @@
 
 import 'dart:js' as js;
 
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 
 /// Web runtime configuration supplied by `/config.js`.
 class RuntimeConfig {

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:bitblik_coordinator/src/services/coordinator_request_listener.dart';
 import 'package:bitblik_coordinator/src/services/relay_delivery.dart';
 import 'package:ndk/ndk.dart';
-import 'package:ndk/domain_layer/entities/broadcast_state.dart';
+import 'package:ndk_core/domain_layer/entities/broadcast_state.dart';
 import 'package:test/test.dart';
 
 class TestRequests implements Requests {

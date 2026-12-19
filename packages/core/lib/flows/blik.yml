@@ -10,6 +10,10 @@
 # - `on: auto` transitions are detached/internal attempts.
 # - State-level `do:` runs after the state commit. Escrow actions gate the
 #   state's sole auto completion edge and retry from the durable state.
+# - `on: hold_deadline` fires when the maker's hold invoice is close to the block
+#   at which the wallet must return it (or is already gone). Every state before
+#   settlement declares one: return the hold while the code is still unused,
+#   settle it into a dispute once somebody may have paid.
 #
 # Initial state: funded.
 
@@ -28,6 +32,9 @@ states:
     description: >
       Hold invoice confirmed. Offer is live and open for takers.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: cancel_offer
         by: maker
         do: [clear_taker_fields]
@@ -47,6 +54,9 @@ states:
     nip69: in-progress
     description: A taker holds the offer slot and must submit a BLIK code.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: submit_blik
         by: taker
         do: [assert_assigned_taker, validate_code, reject_reused_code, resolve_taker_invoice, stamp_code_received_at]
@@ -69,8 +79,12 @@ states:
     description: >
       Taker submitted a BLIK code. The maker has not yet fetched it.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: get_blik
         by: maker
+        do: [assert_hold_live]
         to: blikSentToMaker
         returns: blik_code
         note: >
@@ -85,6 +99,8 @@ states:
     nip69: in-progress
     description: Maker has the BLIK code and must render a verdict.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -123,6 +139,8 @@ states:
       Maker marked the BLIK invalid before the taker reported a charge. The same
       taker may re-take, cancel, or report that they were in fact charged.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: mark_blik_charged
         by: taker
         do: [assert_assigned_taker, accept_taker_invoice, stamp_taker_charged_at]
@@ -146,6 +164,9 @@ states:
       The maker never fetched the BLIK code (timeout from `blikReceived`). The
       same taker may re-take or cancel; otherwise the offer is re-listed.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: reserve_offer
         by: taker
         do: [assert_assigned_taker, stamp_reserved_at]
@@ -166,6 +187,8 @@ states:
       Maker had the code but did not respond within the confirmation window. The
       maker may still rule, the taker may report a charge or re-take.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -193,6 +216,8 @@ states:
       Taker reported the BLIK was charged but the maker has not confirmed.
       Awaiting maker verdict; silence resolves in the taker's favour.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -217,6 +242,8 @@ states:
       Maker reported a bad BLIK (or it escalated here). Maker may still confirm,
       or open a formal dispute requiring coordinator intervention.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]

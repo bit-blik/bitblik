@@ -33,6 +33,7 @@ class NostrOfferMonitor {
         // for this low-traffic, long-running service.
         webSocketCompression: false,
         bootstrapRelays: config.bootstrapRelays,
+        useRequestPipeline: false,
         // NDK currently initializes its optional wallet use cases even for a
         // read-only client, which otherwise emits an irrelevant Cashu warning.
         // This service reports its own discovery/subscription failures below.

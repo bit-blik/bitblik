@@ -8,6 +8,7 @@ import 'package:bitblik/src/services/key_service.dart';
 import 'package:bitblik/src/services/offer_db_service.dart';
 import 'package:bitblik/src/services/offer_reconciliation.dart';
 import 'package:bitblik_core/core.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -34,6 +35,12 @@ Offer trade({
 class TestKeys extends Fake implements KeyService {
   @override
   String get publicKeyHex => 'taker';
+}
+
+class _NotificationsOn extends ActiveOfferNotificationsNotifier {
+  _NotificationsOn() : super(load: false) {
+    state = true;
+  }
 }
 
 class TestApi extends Fake implements ApiServiceNostr {
@@ -87,27 +94,34 @@ void main() {
   late TestApi api;
   late ActiveOfferNotifier notifier;
 
-  ProviderContainer createContainer({bool rejectLifecycleRead = false}) =>
-      ProviderContainer(
-        overrides: [
-          keyServiceProvider.overrideWithValue(TestKeys()),
-          publicKeyProvider.overrideWith((ref) async => 'taker'),
-          apiServiceProvider.overrideWithValue(api),
-          initializedApiServiceProvider.overrideWith((ref) async => api),
-          selectedPaymentSystemProvider.overrideWith(
-            (ref) => SelectedPaymentSystemNotifier(kBlik),
-          ),
-          activeOfferNotificationsProvider.overrideWith(
-            (ref) => ActiveOfferNotificationsNotifier(load: false),
-          ),
-          appLifecycleProvider.overrideWith((ref) {
-            if (rejectLifecycleRead) {
-              throw StateError('active offer synchronously entered lifecycle');
-            }
-            return AppLifecycleNotifier(ref);
-          }),
-        ],
-      );
+  ProviderContainer createContainer({
+    bool rejectLifecycleRead = false,
+    bool notificationsOn = false,
+  }) => ProviderContainer(
+    overrides: [
+      keyServiceProvider.overrideWithValue(TestKeys()),
+      publicKeyProvider.overrideWith((ref) async => 'taker'),
+      apiServiceProvider.overrideWithValue(api),
+      initializedApiServiceProvider.overrideWith((ref) async => api),
+      selectedPaymentSystemProvider.overrideWith(
+        (ref) => SelectedPaymentSystemNotifier(kBlik),
+      ),
+      activeOfferNotificationsProvider.overrideWith(
+        (ref) => notificationsOn
+            ? _NotificationsOn()
+            : ActiveOfferNotificationsNotifier(load: false),
+      ),
+      appLifecycleProvider.overrideWith((ref) {
+        if (rejectLifecycleRead) {
+          throw StateError('active offer synchronously entered lifecycle');
+        }
+        // Like the real provider on mobile: lifecycle listens to the
+        // active offer.
+        ref.listen<Offer?>(activeOfferProvider, (_, _) {});
+        return AppLifecycleNotifier(ref);
+      }),
+    ],
+  );
 
   setUpAll(() async {
     sqfliteFfiInit();
@@ -249,6 +263,41 @@ void main() {
 
     expect(container.read(activeOfferProvider)?.id, 'cycle-regression');
   });
+
+  test(
+    'status push with notifications on does not hit a provider cycle',
+    () async {
+      container.dispose();
+      await api.connected.close();
+      api = TestApi();
+      container = createContainer(notificationsOn: true);
+      container.read(appLifecycleProvider);
+      notifier = container.read(activeOfferProvider.notifier);
+      await api.listening.future;
+      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      );
+      await db.upsertOffer(trade(id: 'push', status: OfferStatus.reserved));
+      await notifier.setActiveOffer(
+        trade(id: 'push', status: OfferStatus.reserved),
+      );
+
+      await notifier.applyStatusUpdate(
+        OfferStatusUpdate(
+          offerId: 'push',
+          paymentHash: '',
+          status: 'blikReceived',
+          coordinatorPubkey: 'coordinator',
+          timestamp: DateTime.now(),
+        ),
+      );
+
+      expect(
+        container.read(activeOfferProvider)?.status,
+        OfferStatus.blikReceived,
+      );
+    },
+  );
 
   test('cancelling created offer acknowledges its initiation', () async {
     final created = trade(

@@ -1,5 +1,5 @@
 import '../../i18n/gen/strings.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Requires an explicit acknowledgement before abandoning/replacing a code
 /// which may already have charged the taker's bank account.

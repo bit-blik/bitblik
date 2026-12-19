@@ -1,5 +1,5 @@
 import 'package:flutter_webln/flutter_webln.dart';
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 
 Future<bool> get isWeblnSupported async {
   try {

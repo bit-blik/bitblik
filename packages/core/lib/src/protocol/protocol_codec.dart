@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:ndk/ndk.dart';
-import 'package:ndk/shared/nips/nip44/nip44.dart';
+import 'package:ndk_core/shared/nips/nip44/nip44.dart';
 
 import '../constants/kinds.dart';
 import 'rpc_envelope.dart';

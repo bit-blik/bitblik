@@ -9,7 +9,7 @@ import 'package:bitblik/src/providers/providers.dart';
 import 'package:bitblik/src/services/api_service_nostr.dart';
 import 'package:bitblik/src/widgets/twint_payment_qr.dart';
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

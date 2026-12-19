@@ -20,6 +20,7 @@ import '../models/pay_offer_result.dart';
 import '../models/bolt12_offer_info.dart';
 import '../models/payment_status.dart';
 // Import the interface
+import 'hold_invoice_policy.dart';
 import 'payment_service.dart';
 import 'bolt12_offer_parser.dart';
 import '../logging/app_logger.dart';
@@ -81,6 +82,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
             cache: MemCacheManager(),
             eventVerifier: Bip340EventVerifier(),
             bootstrapRelays: const [],
+            useRequestPipeline: false,
             // NWC is another long-lived relay connection owned by the coordinator.
             // Avoid retaining native WebSocket compression state here as well.
             webSocketCompression: false,
@@ -167,6 +169,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       (NwcNotification notification) {
         AppLogger.info(
             'NWC Service: Internal NWC Notification: ${notification.notificationType} for hash ${notification.paymentHash}');
+        final paymentHash = notification.paymentHash;
+        if (paymentHash == null) return;
         InvoiceStatus status; // Use InvoiceStatus from interface
         // Assuming notification.notificationType is a String.
         // NwcNotification.kHoldInvoiceAccepted is assumed to be a valid string constant.
@@ -185,8 +189,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
           default:
             status = InvoiceStatus.UNKNOWN; // Use InvoiceStatus from interface
         }
-        _invoiceSubscriptionController.add(InvoiceUpdate(
-            paymentHash: notification.paymentHash, status: status));
+        _invoiceSubscriptionController
+            .add(InvoiceUpdate(paymentHash: paymentHash, status: status));
       },
       onError: (error) {
         AppLogger.info(
@@ -236,6 +240,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
         paymentHash: paymentHashHex,
         description: memo, // Use memo as description
         expiry: _holdInvoiceExpirySeconds,
+        // A wallet may ignore this; the coordinator checks the invoice itself.
+        minCltvExpiryDelta: kMinHoldCltvDelta,
         timeout: _makeHoldInvoiceTimeout,
       );
       if (response.errorCode != null) {
@@ -417,6 +423,14 @@ class NwcService implements PaymentService, Bolt12PaymentService {
   }
 
   @override
+  Future<int?> getBlockHeight() async {
+    if (_nwcConnection == null) throw Exception('NWC Service: Not connected.');
+    final info = await _ndk.nwc
+        .getInfo(_nwcConnection!, timeout: const Duration(seconds: 8));
+    return info.blockHeight;
+  }
+
+  @override
   Future<InvoiceDetails> lookupInvoice({required String paymentHashHex}) async {
     if (_nwcConnection == null) {
       throw Exception('NWC Service: Not connected.');
@@ -477,6 +491,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
         createdAt: nwcResponse.createdAt,
         expiresAt: nwcResponse.expiresAt,
         settledAt: nwcResponse.settledAt,
+        settleDeadline: nwcResponse.settleDeadline,
         // metadata: nwcResponse.metadata, // Removed as NWC response doesn't have this directly
         status: status, // Inferred status
         hasAmbiguousHoldExpiry: nwcResponse.state == 'expired' &&
@@ -534,7 +549,8 @@ class NwcService implements PaymentService, Bolt12PaymentService {
         return PayInvoiceResult(
           status: PaymentStatus.SUCCEEDED,
           paymentId: response.paymentHash,
-          paymentPreimage: response.preimage.isEmpty ? null : response.preimage,
+          paymentPreimage:
+              (response.preimage?.isEmpty ?? true) ? null : response.preimage,
           // NWC reports fees in msats; PayInvoiceResult.feeSat is in sats.
           feeSat: (response.feesPaid / 1000).round(),
         );

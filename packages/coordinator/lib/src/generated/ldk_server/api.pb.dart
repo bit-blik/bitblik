@@ -749,6 +749,7 @@ class Bolt11ReceiveForHashRequest extends $pb.GeneratedMessage {
     $2.Bolt11InvoiceDescription? description,
     $core.int? expirySecs,
     $core.String? paymentHash,
+    $core.int? minFinalCltvExpiryDelta,
   }) {
     final $result = create();
     if (amountMsat != null) {
@@ -763,6 +764,9 @@ class Bolt11ReceiveForHashRequest extends $pb.GeneratedMessage {
     if (paymentHash != null) {
       $result.paymentHash = paymentHash;
     }
+    if (minFinalCltvExpiryDelta != null) {
+      $result.minFinalCltvExpiryDelta = minFinalCltvExpiryDelta;
+    }
     return $result;
   }
   Bolt11ReceiveForHashRequest._() : super();
@@ -774,6 +778,7 @@ class Bolt11ReceiveForHashRequest extends $pb.GeneratedMessage {
     ..aOM<$2.Bolt11InvoiceDescription>(2, _omitFieldNames ? '' : 'description', subBuilder: $2.Bolt11InvoiceDescription.create)
     ..a<$core.int>(3, _omitFieldNames ? '' : 'expirySecs', $pb.PbFieldType.OU3)
     ..aOS(4, _omitFieldNames ? '' : 'paymentHash')
+    ..a<$core.int>(5, _omitFieldNames ? '' : 'minFinalCltvExpiryDelta', $pb.PbFieldType.OU3)
     ..hasRequiredFields = false
   ;
 
@@ -841,6 +846,16 @@ class Bolt11ReceiveForHashRequest extends $pb.GeneratedMessage {
   $core.bool hasPaymentHash() => $_has(3);
   @$pb.TagNumber(4)
   void clearPaymentHash() => $_clearField(4);
+
+  /// The minimum final CLTV expiry delta to encode in the invoice. If unset, the server's default is used.
+  @$pb.TagNumber(5)
+  $core.int get minFinalCltvExpiryDelta => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set minFinalCltvExpiryDelta($core.int v) { $_setUnsignedInt32(4, v); }
+  @$pb.TagNumber(5)
+  $core.bool hasMinFinalCltvExpiryDelta() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMinFinalCltvExpiryDelta() => $_clearField(5);
 }
 
 /// The response for the `Bolt11ReceiveForHash` RPC. On failure, a gRPC error status is returned.

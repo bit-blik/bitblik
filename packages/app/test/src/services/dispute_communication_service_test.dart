@@ -4,7 +4,7 @@ import 'package:bitblik_core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:ndk/ndk.dart';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
+import 'package:ndk_core/shared/nips/nip01/bip340.dart';
 
 class _UnavailableNip17Communication extends DisputeCommunicationService {
   _UnavailableNip17Communication({required super.ndk});

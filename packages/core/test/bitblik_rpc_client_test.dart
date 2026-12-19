@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:bitblik_core/core.dart';
 import 'package:bip340/bip340.dart' as bip340;
 import 'package:ndk/ndk.dart';
-import 'package:ndk/domain_layer/entities/broadcast_state.dart';
-import 'package:ndk/domain_layer/entities/relay_connectivity.dart';
-import 'package:ndk/domain_layer/entities/connection_source.dart';
+import 'package:ndk_core/domain_layer/entities/broadcast_state.dart';
+import 'package:ndk_core/domain_layer/entities/relay_connectivity.dart';
+import 'package:ndk_core/domain_layer/entities/connection_source.dart';
 import 'package:test/test.dart';
 import 'package:fake_async/fake_async.dart';
 

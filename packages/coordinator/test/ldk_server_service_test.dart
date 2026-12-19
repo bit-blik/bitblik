@@ -180,12 +180,13 @@ void main() {
         InvoiceStatus.OPEN);
 
     fake.events.add(ldk_events.EventEnvelope(
-      paymentClaimable: claimableEvent(fake.payment!),
+      paymentClaimable: claimableEvent(fake.payment!)..claimDeadline = 1105,
     ));
     await pumpEventQueue();
 
-    expect((await service.lookupInvoice(paymentHashHex: hash)).status,
-        InvoiceStatus.ACCEPTED);
+    final held = await service.lookupInvoice(paymentHashHex: hash);
+    expect(held.status, InvoiceStatus.ACCEPTED);
+    expect(held.settleDeadline, 1105);
   });
 
   test('one shared event stream serves multiple invoice subscriptions',
@@ -282,6 +283,7 @@ void main() {
     expect(fake.received!.description.direct, 'memo');
     expect(fake.received!.expirySecs, 86400);
     expect(fake.received!.paymentHash, hash);
+    expect(fake.received!.minFinalCltvExpiryDelta, 144);
   });
 
   test('gRPC auth errors omit server details and include clock hint', () async {

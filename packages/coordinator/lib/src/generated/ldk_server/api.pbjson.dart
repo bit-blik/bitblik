@@ -188,9 +188,11 @@ const Bolt11ReceiveForHashRequest$json = {
     {'1': 'description', '3': 2, '4': 1, '5': 11, '6': '.types.Bolt11InvoiceDescription', '10': 'description'},
     {'1': 'expiry_secs', '3': 3, '4': 1, '5': 13, '10': 'expirySecs'},
     {'1': 'payment_hash', '3': 4, '4': 1, '5': 9, '10': 'paymentHash'},
+    {'1': 'min_final_cltv_expiry_delta', '3': 5, '4': 1, '5': 13, '9': 1, '10': 'minFinalCltvExpiryDelta', '17': true},
   ],
   '8': [
     {'1': '_amount_msat'},
+    {'1': '_min_final_cltv_expiry_delta'},
   ],
 };
 
@@ -199,7 +201,9 @@ final $typed_data.Uint8List bolt11ReceiveForHashRequestDescriptor = $convert.bas
     'ChtCb2x0MTFSZWNlaXZlRm9ySGFzaFJlcXVlc3QSJAoLYW1vdW50X21zYXQYASABKARIAFIKYW'
     '1vdW50TXNhdIgBARJBCgtkZXNjcmlwdGlvbhgCIAEoCzIfLnR5cGVzLkJvbHQxMUludm9pY2VE'
     'ZXNjcmlwdGlvblILZGVzY3JpcHRpb24SHwoLZXhwaXJ5X3NlY3MYAyABKA1SCmV4cGlyeVNlY3'
-    'MSIQoMcGF5bWVudF9oYXNoGAQgASgJUgtwYXltZW50SGFzaEIOCgxfYW1vdW50X21zYXQ=');
+    'MSIQoMcGF5bWVudF9oYXNoGAQgASgJUgtwYXltZW50SGFzaBJBChttaW5fZmluYWxfY2x0dl9l'
+    'eHBpcnlfZGVsdGEYBSABKA1IAVIXbWluRmluYWxDbHR2RXhwaXJ5RGVsdGGIAQFCDgoMX2Ftb3'
+    'VudF9tc2F0Qh4KHF9taW5fZmluYWxfY2x0dl9leHBpcnlfZGVsdGE=');
 
 @$core.Deprecated('Use bolt11ReceiveForHashResponseDescriptor instead')
 const Bolt11ReceiveForHashResponse$json = {

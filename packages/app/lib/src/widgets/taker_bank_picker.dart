@@ -1,5 +1,5 @@
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/gen/strings.g.dart';
 import '../settings/app_preferences.dart';

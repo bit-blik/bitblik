@@ -17,6 +17,7 @@ import 'package:http/testing.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
+import 'hold_invoice_fixture.dart';
 import 'test_mocks.mocks.dart';
 
 void main() {
@@ -176,8 +177,8 @@ void main() {
       expect(intents.containsKey(hash), isTrue,
           reason: 'intent must precede wallet call');
       return invoiceGate?.future ??
-          Future.value(
-              CreateHoldInvoiceResult(invoice: 'lnbc_test', paymentHash: hash));
+          Future.value(CreateHoldInvoiceResult(
+              invoice: holdInvoice(), paymentHash: hash));
     });
     when(wallet.lookupInvoice(paymentHashHex: anyNamed('paymentHashHex')))
         .thenAnswer((call) async => InvoiceDetails(
@@ -243,7 +244,7 @@ void main() {
             .having((e) => e.code, 'code', 'INITIATION_PENDING')));
     expect(walletCreates, 1);
     invoiceGate!.complete(CreateHoldInvoiceResult(
-        invoice: 'original-invoice', paymentHash: intents.keys.single));
+        invoice: holdInvoice(), paymentHash: intents.keys.single));
     final original = await first;
     expect(await initiateOnce(), original);
   });
@@ -268,7 +269,7 @@ void main() {
     await flush();
     expect(walletCreates, 1);
     invoiceGate!.complete(CreateHoldInvoiceResult(
-        invoice: 'winner-invoice', paymentHash: intents.keys.single));
+        invoice: holdInvoice(), paymentHash: intents.keys.single));
     final outcomes = await Future.wait([first, second]);
     expect(outcomes.whereType<Map<String, dynamic>>(), hasLength(1));
     expect(outcomes.whereType<OfferInitiationException>().single.code,
@@ -322,10 +323,10 @@ void main() {
     await expectLater(initiateOnce(), throwsStateError);
     expect(walletCreates, 1);
     failInvoiceSave = false;
-    lookupInvoice = 'recovered-invoice';
+    lookupInvoice = holdInvoice(seed: 2);
     await service.shutdown();
     service = await createService();
-    expect((await initiateOnce())['holdInvoice'], 'recovered-invoice');
+    expect((await initiateOnce())['holdInvoice'], holdInvoice(seed: 2));
     expect(walletCreates, 1);
     clearInteractions(db);
     await service.reconcilePendingOffers();
@@ -340,9 +341,9 @@ void main() {
     invoiceGate!.completeError(StateError('wallet transport failed'));
     await expectLater(creation, throwsStateError);
     await expectLater(initiateOnce(), throwsA(isA<OfferInitiationException>()));
-    lookupInvoice = 'found-by-hash';
+    lookupInvoice = holdInvoice(seed: 3);
     await service.reconcilePendingOffers();
-    expect((await initiateOnce())['holdInvoice'], 'found-by-hash');
+    expect((await initiateOnce())['holdInvoice'], holdInvoice(seed: 3));
     expect(walletCreates, 1);
   });
 
@@ -361,11 +362,12 @@ void main() {
       expect(failure, isA<TimeoutException>());
       expect(walletCreates, 1);
       invoiceGate!.complete(CreateHoldInvoiceResult(
-          invoice: 'late-invoice', paymentHash: intents.keys.single));
+          invoice: holdInvoice(seed: 4), paymentHash: intents.keys.single));
       async.flushMicrotasks();
-      expect(receipts.values.single.result?['holdInvoice'], 'late-invoice');
+      expect(
+          receipts.values.single.result?['holdInvoice'], holdInvoice(seed: 4));
     });
-    expect((await initiateOnce())['holdInvoice'], 'late-invoice');
+    expect((await initiateOnce())['holdInvoice'], holdInvoice(seed: 4));
     expect(walletCreates, 1);
   });
 
@@ -588,7 +590,8 @@ void main() {
         .called(1);
   });
 
-  test('ambiguous expired hold is canceled only after pending timeout', () async {
+  test('ambiguous expired hold is canceled only after pending timeout',
+      () async {
     await service.shutdown();
     service = await createService(backendType: 'nwc');
     await initiate();
@@ -622,7 +625,8 @@ void main() {
     StateError('wallet unavailable'),
     TimeoutException('unknown cancellation outcome'),
   ]) {
-    test('ambiguous hold cancellation retries after restart: $failure', () async {
+    test('ambiguous hold cancellation retries after restart: $failure',
+        () async {
       await service.shutdown();
       service = await createService(backendType: 'nwc');
       await initiate();
@@ -761,11 +765,25 @@ void main() {
     final result = expectLater(initiate(), throwsStateError);
     await flush();
     invoiceGate!.complete(CreateHoldInvoiceResult(
-        invoice: 'unmanageable-invoice', paymentHash: 'foreign'));
+        invoice: holdInvoice(), paymentHash: 'foreign'));
     await result;
     expect(intents, hasLength(1));
     expect(streams, isEmpty);
     expect(offers, isEmpty);
+  });
+
+  test('recovery never hands out an invoice with a short hold time', () async {
+    invoiceGate = Completer();
+    final result = expectLater(initiateOnce(), throwsA(anything));
+    await flush();
+    invoiceGate!.completeError(TimeoutException('no reply'));
+    await result;
+    lookupInvoice = holdInvoice(cltv: 42);
+    await service.reconcilePendingOffers();
+    expect(receipts.values.single.holdInvoice, isNull);
+    lookupInvoice = holdInvoice();
+    await service.reconcilePendingOffers();
+    expect(receipts.values.single.holdInvoice, holdInvoice());
   });
 
   test('wallet timeout preserves intent and recovery never reissues creation',

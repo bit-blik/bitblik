@@ -1,5 +1,5 @@
 import 'package:bitblik/i18n/gen/strings.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ndk_flutter/l10n/app_localizations.dart' as ndk_l10n;
 
