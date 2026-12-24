@@ -31,6 +31,9 @@ class OfferWriteSpec {
   OutgoingPaymentAttempt? paymentAttempt;
   bool clearTakerFields = false;
   bool preserveCodeOnClear = false;
+
+  /// What happens to the current taker's bond.
+  TakerBondDecision? bondDecision;
   final Map<String, dynamic> audit = {};
 }
 
@@ -129,6 +132,7 @@ class GenericOfferFlow {
   final Set<String> _manualPaymentRetries = {};
   final Map<String, Map<String, dynamic>> _paymentErrors = {};
   Future<void>? _holdCheck;
+  late final TakerBonds bonds = TakerBonds(this);
   static const Duration _timeoutRetryBackoff = Duration(seconds: 30);
 
   static const Set<String> _validNip69 = {
@@ -233,6 +237,7 @@ class GenericOfferFlow {
     }
 
     problems.addAll(_holdProblems());
+    problems.addAll(takerBondProblems(def));
 
     if (problems.isNotEmpty) {
       throw StateError('Generic flow "${def.id}" is invalid:\n - '
@@ -267,6 +272,7 @@ class GenericOfferFlow {
     if (t == null) {
       // get_blik may be a data-only re-fetch from the code-sent state.
       if (method == kRpcGetBlik) return _getBlikRefetch(offer, userPubkey);
+      if (method == kRpcReserveOffer) bonds.checkAvailable(offer, userPubkey);
       throw Exception('Action $method not allowed from "${offer.statusRaw}".');
     }
 
@@ -281,6 +287,14 @@ class GenericOfferFlow {
       throw Exception('Maker cannot take their own offer');
     }
 
+    // A taker without a track record gets a bond invoice instead; paying it
+    // makes the reservation.
+    if (method == kRpcReserveOffer && isNewTaker) {
+      final bond =
+          await bonds.demand(offer, t, params, userPubkey, clientVersion);
+      if (bond != null) return bond;
+    }
+
     // get_blik returns the code; guard its availability before advancing.
     if (method == kRpcGetBlik && offer.blikCode == null) {
       throw Exception('No code available for offer $offerId');
@@ -292,6 +306,11 @@ class GenericOfferFlow {
         actorPubkey: userPubkey,
         clientVersion: clientVersion);
     if (!ok) {
+      if (isNewTaker && method == kRpcReserveOffer) {
+        await bonds.checkNoOpenReservation(userPubkey);
+        bonds.checkAvailable(
+            await _c._dbService.getOfferById(offerId), userPubkey);
+      }
       throw Exception('Failed to apply $method (offer state changed).');
     }
 
@@ -304,17 +323,27 @@ class GenericOfferFlow {
       return {t.returns!: _returnableField(updated, t.returns!)};
     }
 
+    return _actorOfferJson(updated, userPubkey,
+        forTaker: t.actor == FlowActor.taker);
+  }
+
+  /// The answer to a successful reservation.
+  Map<String, dynamic> _takerOfferJson(Offer offer, String taker) =>
+      _actorOfferJson(offer, taker, forTaker: true);
+
+  Map<String, dynamic> _actorOfferJson(Offer updated, String userPubkey,
+      {required bool forTaker}) {
     // Taker-facing responses omit maker-private fields (maker pubkey, hold
     // invoice, maker fees) — takers must not be able to harvest maker
     // identities by reserving offers. The code itself goes to the ASSIGNED
     // taker in maker-provides-code flows (TWINT): reserving entitles them to
     // it (it's what they must pay), same gate as get_offer_details.
-    final revealCodeToTaker = t.actor == FlowActor.taker &&
+    final revealCodeToTaker = forTaker &&
         _c._instrumentForCategory(updated.category).makerProvidesCode &&
         updated.takerPubkey == userPubkey;
     final json = updated.toRpcJson(
       includeBlikCode: revealCodeToTaker,
-      forTaker: t.actor == FlowActor.taker,
+      forTaker: forTaker,
     );
     // toRpcJson serializes the enum status (unknown for generic-only states);
     // broadcast the raw state instead, matching _publishStatusUpdate.
@@ -528,6 +557,7 @@ class GenericOfferFlow {
     String? clientVersion,
     OfferWriteSpec? initialWrite,
     FlowTransitionFailure? initialFailure,
+    String? holdBondHash,
   }) async {
     final ctx = FlowEffectContext(
       offer: offer,
@@ -573,10 +603,14 @@ class GenericOfferFlow {
       ...w.audit,
     };
     if (t.actor == FlowActor.coordinator &&
-        (t.event == 'resolve_dispute_refund_maker' ||
-            t.event == 'resolve_dispute_pay_taker')) {
+        const {
+          'resolve_dispute_refund_maker',
+          'resolve_dispute_no_fault',
+          'resolve_dispute_pay_taker',
+        }.contains(t.event)) {
       final amounts = _c.disputeDecisionAmounts(offer);
-      final makerWins = t.event == 'resolve_dispute_refund_maker';
+      // Without fault the maker is refunded too; only the bond differs.
+      final makerWins = t.event != 'resolve_dispute_pay_taker';
       auditCtx.addAll({
         'decision': t.event,
         'decision_recipient': makerWins ? 'maker' : 'taker',
@@ -588,6 +622,14 @@ class GenericOfferFlow {
                 : amounts.takerPayoutSats,
       });
     }
+    // Only an offer with a taker can have a bond to decide on.
+    final stateBond = _engine.definition.state(targetState)?.bond;
+    final bondDecision = offer.takerPubkey == null
+        ? null
+        : w.bondDecision ??
+            (stateBond == null
+                ? null
+                : TakerBondDecision.values.byName(stateBond));
     final applied = await _c._dbService.updateOfferRawStatusIfCurrent(
       offer.id,
       targetState,
@@ -615,6 +657,11 @@ class GenericOfferFlow {
       takerBank: w.takerBank,
       clearTakerFields: w.clearTakerFields,
       preserveCodeOnClear: w.preserveCodeOnClear,
+      bondDecision: bondDecision,
+      holdBondHash: holdBondHash,
+      // Only an edge that says so; a lost dispute is counted as a dispute.
+      abandoned: offer.takerPubkey != null &&
+          w.bondDecision == TakerBondDecision.forfeit,
       transitionMeta: StateTransitionMeta(
         trigger: trigger,
         event: t.event,
@@ -625,6 +672,12 @@ class GenericOfferFlow {
     );
     if (!applied) return false;
 
+    if (bondDecision != null) bonds.onOfferChanged(offer.id);
+    if (_engine.transitionFor(offer.statusRaw, kRpcReserveOffer) != null &&
+        _engine.transitionFor(targetState, kRpcReserveOffer) == null) {
+      bonds.onOfferGone(offer.id,
+          w.takerPubkey == null ? kOfferClosed : kOfferTaken);
+    }
     _cancelTimer(offer.id);
     final updated = await _c._dbService.getOfferById(offer.id);
     if (updated != null &&
@@ -887,12 +940,12 @@ class GenericOfferFlow {
 
   // ─── timers ─────────────────────────────────────────────────────────────
 
-  void _armTimer(Offer offer) {
+  /// When the offer's current state times out; null when it does not.
+  DateTime? _timeoutAt(Offer offer) {
     final t = _engine.timeoutFor(offer.statusRaw);
-    if (t == null) return;
+    if (t == null) return null;
     final durationSeconds = _c._resolveTimeoutSeconds(offer, t);
-    if (durationSeconds == null) return;
-    _cancelTimer(offer.id);
+    if (durationSeconds == null) return null;
     final DateTime base;
     switch (t.fromField) {
       case 'code_received_at':
@@ -906,7 +959,14 @@ class GenericOfferFlow {
       default:
         base = (offer.updatedAt ?? offer.createdAt).toUtc();
     }
-    final fireAt = base.add(Duration(seconds: durationSeconds));
+    return base.add(Duration(seconds: durationSeconds));
+  }
+
+  void _armTimer(Offer offer) {
+    final t = _engine.timeoutFor(offer.statusRaw);
+    final fireAt = _timeoutAt(offer);
+    if (t == null || fireAt == null) return;
+    _cancelTimer(offer.id);
     final remaining = fireAt.difference(_c._clock.now().toUtc());
     final dur = remaining.isNegative ? Duration.zero : remaining;
     final expectedState = offer.statusRaw;

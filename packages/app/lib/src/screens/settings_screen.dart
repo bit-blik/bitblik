@@ -11,6 +11,7 @@ import 'neko_management_screen.dart';
 import 'notification_settings_screen.dart';
 import 'offer_creation_settings_screen.dart';
 import 'wallet_screen.dart';
+import 'taker_bond_settings_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -82,6 +83,12 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(t.settings.offerCreation.title),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push(OfferCreationSettingsScreen.routeName),
+          ),
+          ListTile(
+            leading: const Icon(Icons.lock_clock_outlined),
+            title: Text(t.takerBond.settingsTitle),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push(TakerBondSettingsScreen.routeName),
           ),
           ListTile(
             leading: const Icon(Icons.monitor_outlined),

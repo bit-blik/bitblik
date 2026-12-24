@@ -94,7 +94,7 @@ Il maker blocca i Bitcoin **prima** di ricevere il codice:
 
 Poiché il taker deve fornire prove verificabili in una controversia, non c'è modo praticabile di frodare un maker.
 
-> **Nota:** è previsto un sistema di cauzione (bond) per i taker, che penalizza il tempo sprecato del coordinatore.
+> **Cauzione per i nuovi taker:** un coordinatore può chiedere una piccola cauzione rimborsabile (5% per impostazione predefinita) prima che una prenotazione sia valida. Ti viene restituita dopo uno scambio riuscito. La perdi se annulli, se scade il tempo o se perdi una controversia. Se il tuo codice è stato rifiutato non per colpa tua, puoi chiedere una verifica al coordinatore entro 24 ore. I taker con un buono storico presso quel coordinatore non ne hanno bisogno. Nelle impostazioni puoi attivarne il pagamento automatico.
 
 #### Cosa motiva il coordinatore a essere onesto?
 

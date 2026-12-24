@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:bitblik_core/core.dart';
@@ -7,10 +8,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:ndk/ndk.dart';
 import 'package:ndk_flutter/ndk_flutter.dart';
 
+import '../services/taker_bond.dart';
 import 'coordinator_session.dart';
 import 'dispute_case_repository.dart';
 import 'payment_diagnostics_panel.dart';
 import 'dispute_read_store.dart';
+
+part 'bond_review_screen.dart';
+part 'bond_settings_screen.dart';
 
 class DisputeQueueScreen extends StatefulWidget {
   final CoordinatorSession session;
@@ -34,6 +39,11 @@ class _DisputeQueueScreenState extends State<DisputeQueueScreen> {
   late final DisputeCaseRepository repository;
   late final _DisputeUnreadTracker unreadTracker;
   late Future<List<Offer>> cases;
+  ({List<BondReview> reviews, int total}) bondReviews = (
+    reviews: const [],
+    total: 0,
+  );
+  String? bondReviewError;
   String query = '';
   bool openingOffer = false;
   String? accountError;
@@ -48,6 +58,7 @@ class _DisputeQueueScreenState extends State<DisputeQueueScreen> {
       communication: repository.communication,
     );
     cases = _loadCases();
+    unawaited(_loadBondReviews());
   }
 
   @override
@@ -63,8 +74,37 @@ class _DisputeQueueScreenState extends State<DisputeQueueScreen> {
     return loaded;
   }
 
+  Future<void> _loadBondReviews() async {
+    try {
+      final loaded = await repository.listBondReviews();
+      await unreadTracker.ready;
+      if (!mounted) return;
+      unreadTracker.updateReviewOffers(loaded.reviews.map((r) => r.offer));
+      setState(() {
+        bondReviews = loaded;
+        bondReviewError = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => bondReviewError = error.toString());
+    }
+  }
+
+  Future<void> openBondReview(BondReview review) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _BondReviewScreen(
+          repository: repository,
+          unreadTracker: unreadTracker,
+          review: review,
+        ),
+      ),
+    );
+    refresh();
+  }
+
   void refresh() {
     if (!mounted) return;
+    unawaited(_loadBondReviews());
     final nextCases = _loadCases();
     setState(() {
       cases = nextCases;
@@ -164,6 +204,15 @@ class _DisputeQueueScreenState extends State<DisputeQueueScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Taker deposit',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => _BondSettingsScreen(repository: repository),
+              ),
+            ),
+            icon: const Icon(Icons.savings_outlined),
+          ),
           IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
           if (widget.allowAccountManagement || widget.onManageAccounts != null)
             IconButton(
@@ -220,6 +269,13 @@ class _DisputeQueueScreenState extends State<DisputeQueueScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
+          ),
+          _BondReviewQueue(
+            reviews: bondReviews.reviews,
+            total: bondReviews.total,
+            error: bondReviewError,
+            unreadTracker: unreadTracker,
+            onOpen: openBondReview,
           ),
           Expanded(
             child: AnimatedBuilder(
@@ -315,6 +371,10 @@ class _DisputeUnreadTracker extends ChangeNotifier {
   final DisputeCommunicationService communication;
   final DisputeReadStore readStore;
   final Map<String, Offer> _offers = {};
+
+  /// Same offer ids as in [_offers], but naming the taker under review.
+  List<Offer> _reviewOffers = const [];
+  Iterable<Offer> get _routable => _offers.values.followedBy(_reviewOffers);
   final Map<String, Set<String>> _messageIdsByLane = {};
   final Set<String> _readMessageIds = {};
   final Set<String> _reportedUnroutableNip17 = {};
@@ -365,7 +425,24 @@ class _DisputeUnreadTracker extends ChangeNotifier {
     _offers
       ..clear()
       ..addEntries(offers.map((offer) => MapEntry(offer.id, offer)));
+    _rescanInbox();
+  }
+
+  void updateReviewOffers(Iterable<Offer> offers) {
+    _reviewOffers = offers.toList(growable: false);
+    _rescanInbox();
+  }
+
+  /// Offers and reviews load separately, so a message may arrive before the
+  /// list that it belongs to.
+  void _rescanInbox() {
     _drainPending();
+    for (final message in session.dmInboxSnapshot) {
+      _onNip17(message);
+    }
+    for (final message in session.legacyInboxSnapshot) {
+      _onLegacy(message);
+    }
   }
 
   void updateOffer(Offer offer) {
@@ -401,7 +478,7 @@ class _DisputeUnreadTracker extends ChangeNotifier {
 
   void _onNip17(Nip17Message message) {
     if (message.isOutgoing) return;
-    if (_offers.isEmpty) {
+    if (_routable.isEmpty) {
       _pendingNip17.add(message);
       return;
     }
@@ -410,7 +487,7 @@ class _DisputeUnreadTracker extends ChangeNotifier {
 
   void _onLegacy(LegacyNip04Message message) {
     if (message.isOutgoing) return;
-    if (_offers.isEmpty) {
+    if (_routable.isEmpty) {
       _pendingLegacy.add(message);
       return;
     }
@@ -460,7 +537,7 @@ class _DisputeUnreadTracker extends ChangeNotifier {
 
   Offer? nip17OfferFor(Nip17Message message) =>
       communication.routeMessageToOffer(
-        offers: _offers.values,
+        offers: _routable,
         myPubkey: session.expectedCoordinatorPubkey ?? '',
         message: message,
       );
@@ -485,7 +562,7 @@ class _DisputeUnreadTracker extends ChangeNotifier {
 
   Offer? legacyOfferFor(LegacyNip04Message message) =>
       communication.routeLegacyMessageToOffer(
-        offers: _offers.values,
+        offers: _routable,
         myPubkey: session.expectedCoordinatorPubkey ?? '',
         message: message,
       );
@@ -572,6 +649,7 @@ String _auditDetails(Map<String, dynamic> entry) {
     'decision_amount_sats',
     'maker_refund_amount_sats',
     'maker_refund_invoice_ready',
+    'maker_note',
   };
   final details = metadata.entries
       .where((entry) => allowed.contains(entry.key) && entry.value != null)
@@ -801,6 +879,10 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
                             ),
                           ],
                         ),
+                        if (item.takerBond case final bond?)
+                          Text(
+                            'Taker deposit: ${bond.amountSats} sats · ${bond.state}',
+                          ),
                         if (makerRuled)
                           Text(
                             awaitingMakerInvoice
@@ -929,6 +1011,26 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
                     ],
                   ),
                 ),
+                if (isOpen && item.canRuleNoFault)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: deciding || takerPubkey == null
+                          ? null
+                          : () => confirmDecision(
+                              context,
+                              item,
+                              makerWins: true,
+                              noFault: true,
+                            ),
+                      icon: const Icon(Icons.balance),
+                      label: Text(
+                        item.hasBondToRuleOn
+                            ? 'No fault: refund maker, return deposit'
+                            : 'No fault: refund maker',
+                      ),
+                    ),
+                  ),
                 Row(
                   children: [
                     Expanded(
@@ -1021,15 +1123,20 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
     BuildContext context,
     CoordinatorDisputeCase item, {
     required bool makerWins,
+    bool noFault = false,
   }) async {
     final recipient = makerWins ? 'maker' : 'taker';
     final sats = makerWins ? item.makerRefundSats : item.takerPayoutSats;
+    final depositNote = !item.hasBondToRuleOn
+        ? ''
+        : '\nTaker deposit: ${item.takerBond!.amountSats} sats, '
+              '${makerWins && !noFault ? 'kept by the coordinator' : 'returned to the taker'}';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Rule for $recipient?'),
+        title: Text(noFault ? 'Rule no fault?' : 'Rule for $recipient?'),
         content: Text(
-          'Recipient: $recipient\nExact amount: $sats sats\n'
+          'Recipient: $recipient\nExact amount: $sats sats$depositNote\n'
           '${makerWins ? 'The maker will be asked for a refund invoice after this ruling.' : 'The taker payout starts after this ruling.'}\n\n'
           'This commits an irreversible ruling. Duplicate clicks are idempotently rejected.',
         ),
@@ -1051,7 +1158,9 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
       decisionStatus = 'Submitting signed coordinator decision…';
     });
     try {
-      if (makerWins) {
+      if (noFault) {
+        await widget.repository.ruleNoFault(item);
+      } else if (makerWins) {
         await widget.repository.ruleForMaker(item);
       } else {
         await widget.repository.ruleForTaker(item);
@@ -1059,6 +1168,7 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
       final notification = await widget.repository.notifyRuling(
         item,
         makerWins: makerWins,
+        noFault: noFault,
       );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

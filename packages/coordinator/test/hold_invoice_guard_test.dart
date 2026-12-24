@@ -109,6 +109,8 @@ void main() {
       failureReason: anyNamed('failureReason'),
       clearTakerFields: anyNamed('clearTakerFields'),
       preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+      bondDecision: anyNamed('bondDecision'),
+      abandoned: anyNamed('abandoned'),
       transitionMeta: anyNamed('transitionMeta'),
     )).thenAnswer((call) async {
       final expected =

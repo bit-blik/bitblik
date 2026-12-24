@@ -11,6 +11,7 @@ export 'src/coordinator/coordinator_registry.dart';
 export 'src/coordinator/coordinator_store.dart';
 export 'src/crypto/secure_keys.dart';
 export 'src/models/coordinator_info.dart';
+export 'src/models/taker_bond_info.dart';
 export 'src/models/coordinator_record.dart';
 export 'src/models/exceptions.dart';
 export 'src/models/offer.dart';

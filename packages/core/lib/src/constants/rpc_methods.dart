@@ -25,6 +25,24 @@ const String kRpcUpdateTakerInvoice = 'update_taker_invoice';
 const String kRpcRetryTakerPayment = 'retry_taker_payment';
 const String kRpcRetryCoordinatorPayment = 'retry_coordinator_payment';
 const String kRpcMarkBlikCharged = 'mark_blik_charged';
+const String kRpcGetTakerBond = 'get_taker_bond';
+/// Taker gives up on a deposit they have not paid yet.
+const String kRpcCancelTakerBond = 'cancel_taker_bond';
+const String kRpcClaimTakerBond = 'claim_taker_bond';
+
+/// Taker's unsettled deposits, e.g. after reinstalling the app.
+const String kRpcListTakerBonds = 'list_taker_bonds';
+
+/// Taker asks the operator to look at a deposit that was kept.
+const String kRpcRequestBondReview = 'request_bond_review';
+
+// Taker deposit reviews (coordinator operator only)
+const String kRpcListBondReviews = 'list_bond_reviews';
+const String kRpcResolveBondReview = 'resolve_bond_review';
+
+// Settings that apply without a restart (coordinator operator only)
+const String kRpcGetBondSettings = 'get_bond_settings';
+const String kRpcSetBondPercent = 'set_bond_percent';
 
 // Queries
 const String kRpcGetOfferDetails = 'get_offer_details';

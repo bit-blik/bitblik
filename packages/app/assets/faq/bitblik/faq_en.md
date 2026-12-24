@@ -103,7 +103,7 @@ The Taker only enters the trade after the Maker has already locked Bitcoin in a 
 
 Since the Taker must provide verifiable evidence in any dispute, there is no viable path to fraudulently obtain Bitcoin. A dishonest Taker only succeeds in wasting time—their own, the Maker's, and the coordinator's.
 
-> **Note:** A bond system for Takers is planned for future implementation, which will add a financial penalty for Takers who waste coordinator time with frivolous disputes or abandoned trades.
+> **Deposit for new Takers:** a coordinator can ask for a small refundable deposit (5% by default) before a reservation counts. You get it back after a successful trade. You lose it if you cancel, run out of time or lose a dispute. If your code was rejected and it was not your fault, you can ask the coordinator within 24 hours to review the case. Takers with a good track record on that coordinator do not need one. In Settings you can have it paid automatically.
 
 #### What motivates the coordinator to act honestly?
 

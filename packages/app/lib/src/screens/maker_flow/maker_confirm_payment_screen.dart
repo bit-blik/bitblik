@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../flow/flow_provider.dart' show flowRoute;
 import '../../providers/providers.dart';
 import 'maker_amount_form.dart'; // For MakerProgressIndicator
+import '../../widgets/maker_note_dialog.dart';
 
 class MakerConfirmPaymentScreen extends ConsumerStatefulWidget {
   const MakerConfirmPaymentScreen({super.key});
@@ -353,6 +354,17 @@ class _MakerConfirmPaymentScreenState
     //     return; // User cancelled
     //   }
     // }
+    final percent = ref
+        .read(coordinatorInfoByPubkeyProvider(offer.coordinatorPubkey))
+        .value
+        ?.takerBondPercent;
+    String? note;
+    if ((percent ?? 0) > 0) {
+      // The taker may lose a deposit over this; the operator reads the note if
+      // they ask for a review.
+      note = await askMakerNote(context);
+      if (note == null || !context.mounted) return;
+    }
     ref.read(isLoadingProvider.notifier).state = true;
     ref.read(errorProvider.notifier).state = null;
 
@@ -366,6 +378,7 @@ class _MakerConfirmPaymentScreenState
         offer.id,
         makerId,
         offer.coordinatorPubkey,
+        note: note == null || note.isEmpty ? null : note,
       );
 
       if (context.mounted) {

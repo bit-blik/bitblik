@@ -21,7 +21,17 @@ import 'relay_reconnect_gate.dart';
 /// Result of a reserve_offer RPC. Generic (yaml-driven) coordinators return
 /// the full offer json ([offer] non-null); older coordinators returned
 /// only the reservation timestamp.
-typedef ReserveOfferResult = ({DateTime? reservedAt, Offer? offer});
+///
+/// [bond] is set, and the offer NOT reserved, when this taker must first lock a
+/// deposit.
+typedef ReserveOfferResult = ({
+  DateTime? reservedAt,
+  Offer? offer,
+  TakerBondInfo? bond,
+});
+
+/// A taker's deposit, with the reserved offer once the deposit is held.
+typedef TakerBondStatus = ({TakerBondInfo? bond, Offer? offer});
 
 /// The taker's local reserved offer after a successful reserve: prefer the
 /// coordinator's full offer json when present (server truth: raw flow state,
@@ -1016,6 +1026,7 @@ class NostrService {
         // multi-bank SK offer. The offer then runs on that bank.
         if (bank != null && bank.isNotEmpty) 'bank': bank,
         'twint_shop_qr_v1': true,
+        'taker_bond_v1': true,
         // Generic flows (TWINT) capture the taker's payout details at
         // reserve via the legacy `accept_taker_invoice` effect or its typed
         // alias. Older coordinators (BLIK) ignore these extra params.
@@ -1030,6 +1041,11 @@ class NostrService {
 
     final response = await sendRequest(request, coordinatorPubkey);
     return _handleResponse(response, (result) {
+      if (result['bond_required'] == true) {
+        final bond = TakerBondInfo.tryParse(result['taker_bond']);
+        if (bond == null) throw NostrException('Invalid deposit request');
+        return (reservedAt: null, offer: null, bond: bond);
+      }
       // Generic (yaml-driven) coordinators answer with the full offer json —
       // keep it: it carries server truth the flow UI needs (raw state,
       // blik_received_at as the code-lifespan countdown base, updated_at).
@@ -1049,7 +1065,58 @@ class NostrService {
       } else if (raw is String) {
         reservedAt = DateTime.tryParse(raw)?.toUtc();
       }
-      return (reservedAt: reservedAt, offer: offer);
+      return (reservedAt: reservedAt, offer: offer, bond: null);
+    });
+  }
+
+  /// [method] is one of the taker deposit methods, such as [kRpcGetTakerBond].
+  Future<TakerBondStatus> takerBondRequest(
+    String method,
+    String offerId,
+    String coordinatorPubkey, {
+    Map<String, dynamic> extraParams = const {},
+  }) async {
+    final response = await sendRequest(
+      NostrRequest(
+        method: method,
+        params: {'offer_id': offerId, ...extraParams},
+      ),
+      coordinatorPubkey,
+    );
+    return _handleResponse(response, (result) {
+      final offer = result['offer'];
+      return (
+        bond: TakerBondInfo.tryParse(result['taker_bond']),
+        offer: offer is Map
+            ? Offer.fromJson(Map<String, dynamic>.from(offer))
+            : null,
+      );
+    });
+  }
+
+  /// The user's deposits at this coordinator that are not settled yet.
+  Future<List<({TakerBondInfo bond, Offer offer})>> listTakerBonds(
+    String coordinatorPubkey,
+  ) async {
+    final response = await sendRequest(
+      NostrRequest(method: kRpcListTakerBonds, params: const {}),
+      coordinatorPubkey,
+    );
+    return _handleResponse(response, (result) {
+      final bonds = <({TakerBondInfo bond, Offer offer})>[];
+      for (final item in result['bonds'] as List? ?? const []) {
+        if (item is! Map || item['offer'] is! Map) continue;
+        final bond = TakerBondInfo.tryParse(item['taker_bond']);
+        if (bond == null) continue;
+        bonds.add((
+          bond: bond,
+          offer: Offer.fromJson({
+            ...Map<String, dynamic>.from(item['offer'] as Map),
+            'coordinator_pubkey': coordinatorPubkey,
+          }),
+        ));
+      }
+      return bonds;
     });
   }
 
@@ -1290,11 +1357,12 @@ class NostrService {
   Future<void> markBlikInvalid(
     String offerId,
     String makerId,
-    String coordinatorPubkey,
-  ) async {
+    String coordinatorPubkey, {
+    String? note,
+  }) async {
     final request = NostrRequest(
       method: kRpcMarkBlikInvalid,
-      params: {'offer_id': offerId},
+      params: {'offer_id': offerId, 'maker_note': ?note},
     );
 
     final response = await sendRequest(

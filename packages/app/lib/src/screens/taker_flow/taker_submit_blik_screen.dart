@@ -20,6 +20,7 @@ import '../../services/api_service_nostr.dart';
 import '../../utils/bitcoin_display.dart';
 import '../../widgets/progress_indicators.dart'; // Import TakerProgressIndicator
 import '../../widgets/lightning_address_widget.dart';
+import '../../widgets/taker_bond_notices.dart';
 
 // --- Main Screen Widget ---
 
@@ -1165,6 +1166,15 @@ class _TakerSubmitBlikScreenState extends ConsumerState<TakerSubmitBlikScreen> {
                             final offer = ref.read(activeOfferProvider);
                             final takerId = ref.read(publicKeyProvider).value;
                             if (offer == null || takerId == null) return;
+                            final choice = await confirmBondLoss(
+                              context,
+                              ref,
+                              offer,
+                              reviewable: false,
+                            );
+                            if (choice == BondLossChoice.stay || !mounted) {
+                              return;
+                            }
                             ref.read(isLoadingProvider.notifier).state = true;
                             ref.read(errorProvider.notifier).state = null;
                             try {

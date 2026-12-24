@@ -73,6 +73,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$relays$en relays = Translations$relays$en.internal(_root);
 	late final Translations$offerNotifications$en offerNotifications = Translations$offerNotifications$en.internal(_root);
 	late final Translations$altstore$en altstore = Translations$altstore$en.internal(_root);
+	late final Translations$takerBond$en takerBond = Translations$takerBond$en.internal(_root);
 }
 
 // Path: app
@@ -672,6 +673,170 @@ class Translations$altstore$en {
 
 	/// en: '${app} is waiting for Apple iOS approval. Meanwhile, install BitBlik: same codebase supports ${paymentSystem}. Change country/payment system in Settings.'
 	String approvalNotice({required Object app, required Object paymentSystem}) => '${app} is waiting for Apple iOS approval. Meanwhile, install BitBlik: same codebase supports ${paymentSystem}. Change country/payment system in Settings.';
+}
+
+// Path: takerBond
+class Translations$takerBond$en {
+	Translations$takerBond$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Deposit required'
+	String get title => 'Deposit required';
+
+	/// en: 'Lock a small deposit to reserve this offer. With a good track record on this coordinator, you will no longer need one.'
+	String get why => 'Lock a small deposit to reserve this offer. With a good track record on this coordinator, you will no longer need one.';
+
+	/// en: 'You get it back after a successful trade.'
+	String get returned => 'You get it back after a successful trade.';
+
+	/// en: 'You lose it if you cancel, run out of time or lose a dispute.'
+	String get lost => 'You lose it if you cancel, run out of time or lose a dispute.';
+
+	/// en: 'The offer is reserved, and its time limit starts, as soon as the deposit arrives. Have your banking app ready.'
+	String get ready => 'The offer is reserved, and its time limit starts, as soon as the deposit arrives. Have your banking app ready.';
+
+	/// en: 'Pay with ${wallet}'
+	String payWith({required Object wallet}) => 'Pay with ${wallet}';
+
+	/// en: 'Paying…'
+	String get paying => 'Paying…';
+
+	/// en: 'Pay deposits automatically'
+	String get autoPay => 'Pay deposits automatically';
+
+	/// en: 'Waiting for the deposit, ${time} left'
+	String waiting({required Object time}) => 'Waiting for the deposit, ${time} left';
+
+	/// en: 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the deposit is returned to you.'
+	String get ended => 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the deposit is returned to you.';
+
+	/// en: 'Someone else was faster'
+	String get takenTitle => 'Someone else was faster';
+
+	/// en: 'Another taker reserved this offer before you.'
+	String get takenBody => 'Another taker reserved this offer before you.';
+
+	/// en: 'Time is up'
+	String get timeUpTitle => 'Time is up';
+
+	/// en: 'The deposit did not arrive in time, so the offer was not reserved.'
+	String get timeUpBody => 'The deposit did not arrive in time, so the offer was not reserved.';
+
+	/// en: 'Offer closed'
+	String get closedTitle => 'Offer closed';
+
+	/// en: 'This offer is no longer available.'
+	String get closedBody => 'This offer is no longer available.';
+
+	/// en: 'Your deposit request was canceled. If you already paid, the sats go back to your wallet automatically.'
+	String get ifPaid => 'Your deposit request was canceled. If you already paid, the sats go back to your wallet automatically.';
+
+	/// en: 'Want to be faster next time? Let the app pay deposits automatically from a connected wallet.'
+	String get fasterHint => 'Want to be faster next time? Let the app pay deposits automatically from a connected wallet.';
+
+	/// en: 'Set up automatic payment'
+	String get fasterSetUp => 'Set up automatic payment';
+
+	late final Translations$takerBond$result$en result = Translations$takerBond$result$en.internal(_root);
+
+	/// en: 'Back to offers'
+	String get back => 'Back to offers';
+
+	/// en: 'No wallet that can pay is connected. Connect one, or pay from another app.'
+	String get noWallet => 'No wallet that can pay is connected. Connect one, or pay from another app.';
+
+	/// en: 'The payment did not go through: ${details}'
+	String paymentFailed({required Object details}) => 'The payment did not go through: ${details}';
+
+	/// en: 'Taker deposit'
+	String get settingsTitle => 'Taker deposit';
+
+	/// en: 'Coordinators can ask takers for a refundable deposit before an offer is reserved.'
+	String get settingsIntro => 'Coordinators can ask takers for a refundable deposit before an offer is reserved.';
+
+	/// en: 'Reserving an offer pays the deposit right away, without asking. Deposits above ${percent}% of the offer always ask.'
+	String autoPayDescription({required Object percent}) => 'Reserving an offer pays the deposit right away, without asking. Deposits above ${percent}% of the offer always ask.';
+
+	/// en: 'Pay from'
+	String get payFrom => 'Pay from';
+
+	/// en: 'Default spending wallet'
+	String get defaultWallet => 'Default spending wallet';
+
+	/// en: 'You will lose ${amount}'
+	String loseTitle({required Object amount}) => 'You will lose ${amount}';
+
+	/// en: 'If you leave this offer now, the coordinator keeps your deposit.'
+	String get loseBody => 'If you leave this offer now, the coordinator keeps your deposit.';
+
+	/// en: 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the deposit back.'
+	String get loseReview => 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the deposit back.';
+
+	/// en: 'Keep the offer'
+	String get stay => 'Keep the offer';
+
+	/// en: 'Cancel and ask for a review'
+	String get cancelAndReview => 'Cancel and ask for a review';
+
+	/// en: 'Cancel and lose the deposit'
+	String get cancelAndLose => 'Cancel and lose the deposit';
+
+	/// en: 'Your deposit of ${amount} was kept. Ask for a review'
+	String noticeKept({required Object amount}) => 'Your deposit of ${amount} was kept. Ask for a review';
+
+	/// en: 'Your deposit of ${amount} is being reviewed'
+	String noticeInReview({required Object amount}) => 'Your deposit of ${amount} is being reviewed';
+
+	/// en: 'Your deposit of ${amount} is being returned'
+	String noticeReturning({required Object amount}) => 'Your deposit of ${amount} is being returned';
+
+	/// en: 'Deposit review'
+	String get reviewTitle => 'Deposit review';
+
+	/// en: 'Explain what happened. The coordinator reads it and decides whether to return your deposit. You can ask only once. After sending, you can add screenshots.'
+	String get reviewIntro => 'Explain what happened. The coordinator reads it and decides whether to return your deposit. You can ask only once. After sending, you can add screenshots.';
+
+	/// en: 'What happened?'
+	String get reviewHint => 'What happened?';
+
+	/// en: 'Send'
+	String get reviewSend => 'Send';
+
+	/// en: 'The coordinator decides by ${date}. If not, the deposit stays kept. Add a screenshot of the code or the error below, and check here for questions.'
+	String reviewWaiting({required Object date}) => 'The coordinator decides by ${date}. If not, the deposit stays kept. Add a screenshot of the code or the error below, and check here for questions.';
+
+	/// en: 'The coordinator returns your deposit. The app collects it into your wallet; keep it installed until then.'
+	String get reviewReturned => 'The coordinator returns your deposit. The app collects it into your wallet; keep it installed until then.';
+
+	/// en: 'Nothing more to do here. This deposit is settled.'
+	String get reviewOver => 'Nothing more to do here. This deposit is settled.';
+
+	/// en: 'The code did not work?'
+	String get makerNoteTitle => 'The code did not work?';
+
+	/// en: 'What happened? (optional)'
+	String get makerNoteHint => 'What happened? (optional)';
+
+	/// en: 'Only the coordinator sees this. It helps if the taker asks for their deposit back.'
+	String get makerNoteHelp => 'Only the coordinator sees this. It helps if the taker asks for their deposit back.';
+
+	/// en: 'Yes, it is invalid'
+	String get makerNoteConfirm => 'Yes, it is invalid';
+
+	/// en: 'Faster next time: tapping reserve pays the deposit at once. It comes back to this wallet after a successful trade.'
+	String get autoPayHint => 'Faster next time: tapping reserve pays the deposit at once. It comes back to this wallet after a successful trade.';
+
+	/// en: 'Faster next time'
+	String get tipTitle => 'Faster next time';
+
+	/// en: 'Connect a wallet that can pay, and the app pays the deposit for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.'
+	String get tipConnect => 'Connect a wallet that can pay, and the app pays the deposit for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.';
+
+	/// en: 'Set it up now (closes this deposit)'
+	String get tipSetUp => 'Set it up now (closes this deposit)';
 }
 
 // Path: common.buttons
@@ -3714,6 +3879,63 @@ class Translations$offerNotifications$takerPaid$en {
 	String get body => 'Your Lightning payment has been sent.';
 }
 
+// Path: takerBond.result
+class Translations$takerBond$result$en {
+	Translations$takerBond$result$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Deposit'
+	String get title => 'Deposit';
+
+	/// en: 'held'
+	String get held => 'held';
+
+	/// en: 'You get it back after a successful trade.'
+	String get heldInfo => 'You get it back after a successful trade.';
+
+	/// en: 'being returned'
+	String get returning => 'being returned';
+
+	/// en: 'It is on its way back to you.'
+	String get returningInfo => 'It is on its way back to you.';
+
+	/// en: 'returned'
+	String get returned => 'returned';
+
+	/// en: 'You have it back. Some wallets take a moment to show it.'
+	String get returnedInfo => 'You have it back. Some wallets take a moment to show it.';
+
+	/// en: 'in dispute'
+	String get dispute => 'in dispute';
+
+	/// en: 'The coordinator holds it until the dispute is decided.'
+	String get disputeInfo => 'The coordinator holds it until the dispute is decided.';
+
+	/// en: 'in review'
+	String get inReview => 'in review';
+
+	/// en: 'The coordinator is deciding whether you get it back.'
+	String get inReviewInfo => 'The coordinator is deciding whether you get it back.';
+
+	/// en: 'kept'
+	String get kept => 'kept';
+
+	/// en: 'The coordinator kept it because you canceled, ran out of time or lost a dispute.'
+	String get keptInfo => 'The coordinator kept it because you canceled, ran out of time or lost a dispute.';
+
+	/// en: 'The coordinator kept it because you canceled or ran out of time. If it was not your fault, you can ask for a review.'
+	String get keptReviewableInfo => 'The coordinator kept it because you canceled or ran out of time. If it was not your fault, you can ask for a review.';
+
+	/// en: 'The coordinator kept it, also after a review.'
+	String get keptAfterReviewInfo => 'The coordinator kept it, also after a review.';
+
+	/// en: 'Ask for a review'
+	String get askReview => 'Ask for a review';
+}
+
 // Path: offers.details.categories
 class Translations$offers$details$categories$en {
 	Translations$offers$details$categories$en.internal(this._root);
@@ -5077,8 +5299,8 @@ class Translations$twint$flow$makerVerify$en {
 	/// en: 'Check the payment status with your merchant (shop terminal or online transaction). If in doubt, wait and re-check later before deciding.'
 	String get hint => 'Check the payment status with your merchant (shop terminal or online transaction). If in doubt, wait and re-check later before deciding.';
 
-	/// en: 'Auto-confirms'
-	String get autoConfirms => 'Auto-confirms';
+	/// en: 'Time left to answer'
+	String get autoConfirms => 'Time left to answer';
 
 	/// en: 'Confirm received'
 	String get confirmReceived => 'Confirm received';
@@ -5163,6 +5385,12 @@ class Translations$twint$flow$takerWait$en {
 
 	/// en: 'Auto-confirms'
 	String get autoConfirms => 'Auto-confirms';
+
+	/// en: 'Time left for the maker to answer'
+	String get makerAnswers => 'Time left for the maker to answer';
+
+	/// en: 'If the maker does not answer before the timer expires, the coordinator checks the payment and decides. Keep a screenshot of it.'
+	String get infoDeposit => 'If the maker does not answer before the timer expires, the coordinator checks the payment and decides. Keep a screenshot of it.';
 }
 
 // Path: twint.flow.takerExpired
@@ -6608,7 +6836,7 @@ extension on Translations {
 			'twint.flow.makerVerify.title' => 'Did you receive the payment?',
 			'twint.flow.makerVerify.body' => ({required Object amount, required Object code}) => 'The taker reports paying ${amount} to your ${code} code.',
 			'twint.flow.makerVerify.hint' => 'Check the payment status with your merchant (shop terminal or online transaction). If in doubt, wait and re-check later before deciding.',
-			'twint.flow.makerVerify.autoConfirms' => 'Auto-confirms',
+			'twint.flow.makerVerify.autoConfirms' => 'Time left to answer',
 			'twint.flow.makerVerify.confirmReceived' => 'Confirm received',
 			'twint.flow.makerVerify.openDispute' => 'Open dispute',
 			'twint.flow.makerRecode.title' => 'Offer expired',
@@ -6628,6 +6856,8 @@ extension on Translations {
 			'twint.flow.takerWait.body' => ({required Object code}) => 'The maker is checking if your ${code} payment arrived at their merchant. They must confirm receipt or open a dispute.',
 			'twint.flow.takerWait.info' => 'If the maker takes no action before the timer expires, the payment auto-confirms and you will receive your sats.',
 			'twint.flow.takerWait.autoConfirms' => 'Auto-confirms',
+			'twint.flow.takerWait.makerAnswers' => 'Time left for the maker to answer',
+			'twint.flow.takerWait.infoDeposit' => 'If the maker does not answer before the timer expires, the coordinator checks the payment and decides. Keep a screenshot of it.',
 			'twint.flow.takerExpired.title' => ({required Object code}) => '${code} probably expired',
 			'twint.flow.takerExpired.warning' => ({required Object code}) => 'The ${code} code has probably expired by now. You must now make an important decision — choose carefully.',
 			'twint.flow.takerExpired.optionPaid' => ({required Object code}) => 'If you DID pay the ${code} code in your banking app, mark it as paid. This commits you to that claim: the maker must confirm it to unlock the bitcoin, or start a dispute where both peers provide evidence to the coordinator.',
@@ -6942,10 +7172,10 @@ extension on Translations {
 			'nwc.feedback.loadingWalletInfo' => 'Loading wallet information...',
 			'nwc.errors.connecting' => ({required Object details}) => 'Error connecting to NWC: ${details}',
 			'nwc.errors.disconnecting' => ({required Object details}) => 'Error disconnecting NWC: ${details}',
-			'nwc.errors.invalid' => 'Invalid NWC connection string',
-			'nwc.errors.required' => 'NWC connection string is required',
 			_ => null,
 		} ?? switch (path) {
+			'nwc.errors.invalid' => 'Invalid NWC connection string',
+			'nwc.errors.required' => 'NWC connection string is required',
 			'nwc.errors.loadingBalance' => 'Failed to load wallet balance',
 			'nwc.errors.loadingBudget' => 'Failed to load wallet budget',
 			'nwc.time.minutes' => ({required Object count}) => '${count}m',
@@ -6995,6 +7225,73 @@ extension on Translations {
 			'altstore.step2Button' => ({required Object app}) => 'Install ${app}',
 			'altstore.step2Fallback' => 'Still not working? Paste the source into AltStore',
 			'altstore.approvalNotice' => ({required Object app, required Object paymentSystem}) => '${app} is waiting for Apple iOS approval. Meanwhile, install BitBlik: same codebase supports ${paymentSystem}. Change country/payment system in Settings.',
+			'takerBond.title' => 'Deposit required',
+			'takerBond.why' => 'Lock a small deposit to reserve this offer. With a good track record on this coordinator, you will no longer need one.',
+			'takerBond.returned' => 'You get it back after a successful trade.',
+			'takerBond.lost' => 'You lose it if you cancel, run out of time or lose a dispute.',
+			'takerBond.ready' => 'The offer is reserved, and its time limit starts, as soon as the deposit arrives. Have your banking app ready.',
+			'takerBond.payWith' => ({required Object wallet}) => 'Pay with ${wallet}',
+			'takerBond.paying' => 'Paying…',
+			'takerBond.autoPay' => 'Pay deposits automatically',
+			'takerBond.waiting' => ({required Object time}) => 'Waiting for the deposit, ${time} left',
+			'takerBond.ended' => 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the deposit is returned to you.',
+			'takerBond.takenTitle' => 'Someone else was faster',
+			'takerBond.takenBody' => 'Another taker reserved this offer before you.',
+			'takerBond.timeUpTitle' => 'Time is up',
+			'takerBond.timeUpBody' => 'The deposit did not arrive in time, so the offer was not reserved.',
+			'takerBond.closedTitle' => 'Offer closed',
+			'takerBond.closedBody' => 'This offer is no longer available.',
+			'takerBond.ifPaid' => 'Your deposit request was canceled. If you already paid, the sats go back to your wallet automatically.',
+			'takerBond.fasterHint' => 'Want to be faster next time? Let the app pay deposits automatically from a connected wallet.',
+			'takerBond.fasterSetUp' => 'Set up automatic payment',
+			'takerBond.result.title' => 'Deposit',
+			'takerBond.result.held' => 'held',
+			'takerBond.result.heldInfo' => 'You get it back after a successful trade.',
+			'takerBond.result.returning' => 'being returned',
+			'takerBond.result.returningInfo' => 'It is on its way back to you.',
+			'takerBond.result.returned' => 'returned',
+			'takerBond.result.returnedInfo' => 'You have it back. Some wallets take a moment to show it.',
+			'takerBond.result.dispute' => 'in dispute',
+			'takerBond.result.disputeInfo' => 'The coordinator holds it until the dispute is decided.',
+			'takerBond.result.inReview' => 'in review',
+			'takerBond.result.inReviewInfo' => 'The coordinator is deciding whether you get it back.',
+			'takerBond.result.kept' => 'kept',
+			'takerBond.result.keptInfo' => 'The coordinator kept it because you canceled, ran out of time or lost a dispute.',
+			'takerBond.result.keptReviewableInfo' => 'The coordinator kept it because you canceled or ran out of time. If it was not your fault, you can ask for a review.',
+			'takerBond.result.keptAfterReviewInfo' => 'The coordinator kept it, also after a review.',
+			'takerBond.result.askReview' => 'Ask for a review',
+			'takerBond.back' => 'Back to offers',
+			'takerBond.noWallet' => 'No wallet that can pay is connected. Connect one, or pay from another app.',
+			'takerBond.paymentFailed' => ({required Object details}) => 'The payment did not go through: ${details}',
+			'takerBond.settingsTitle' => 'Taker deposit',
+			'takerBond.settingsIntro' => 'Coordinators can ask takers for a refundable deposit before an offer is reserved.',
+			'takerBond.autoPayDescription' => ({required Object percent}) => 'Reserving an offer pays the deposit right away, without asking. Deposits above ${percent}% of the offer always ask.',
+			'takerBond.payFrom' => 'Pay from',
+			'takerBond.defaultWallet' => 'Default spending wallet',
+			'takerBond.loseTitle' => ({required Object amount}) => 'You will lose ${amount}',
+			'takerBond.loseBody' => 'If you leave this offer now, the coordinator keeps your deposit.',
+			'takerBond.loseReview' => 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the deposit back.',
+			'takerBond.stay' => 'Keep the offer',
+			'takerBond.cancelAndReview' => 'Cancel and ask for a review',
+			'takerBond.cancelAndLose' => 'Cancel and lose the deposit',
+			'takerBond.noticeKept' => ({required Object amount}) => 'Your deposit of ${amount} was kept. Ask for a review',
+			'takerBond.noticeInReview' => ({required Object amount}) => 'Your deposit of ${amount} is being reviewed',
+			'takerBond.noticeReturning' => ({required Object amount}) => 'Your deposit of ${amount} is being returned',
+			'takerBond.reviewTitle' => 'Deposit review',
+			'takerBond.reviewIntro' => 'Explain what happened. The coordinator reads it and decides whether to return your deposit. You can ask only once. After sending, you can add screenshots.',
+			'takerBond.reviewHint' => 'What happened?',
+			'takerBond.reviewSend' => 'Send',
+			'takerBond.reviewWaiting' => ({required Object date}) => 'The coordinator decides by ${date}. If not, the deposit stays kept. Add a screenshot of the code or the error below, and check here for questions.',
+			'takerBond.reviewReturned' => 'The coordinator returns your deposit. The app collects it into your wallet; keep it installed until then.',
+			'takerBond.reviewOver' => 'Nothing more to do here. This deposit is settled.',
+			'takerBond.makerNoteTitle' => 'The code did not work?',
+			'takerBond.makerNoteHint' => 'What happened? (optional)',
+			'takerBond.makerNoteHelp' => 'Only the coordinator sees this. It helps if the taker asks for their deposit back.',
+			'takerBond.makerNoteConfirm' => 'Yes, it is invalid',
+			'takerBond.autoPayHint' => 'Faster next time: tapping reserve pays the deposit at once. It comes back to this wallet after a successful trade.',
+			'takerBond.tipTitle' => 'Faster next time',
+			'takerBond.tipConnect' => 'Connect a wallet that can pay, and the app pays the deposit for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.',
+			'takerBond.tipSetUp' => 'Set it up now (closes this deposit)',
 			_ => null,
 		};
 	}

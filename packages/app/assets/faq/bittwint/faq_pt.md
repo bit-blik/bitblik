@@ -62,7 +62,7 @@ Como Taker, a tua principal proteção é que o Maker já bloqueou o seu Bitcoin
 
 #### O que acontece se o Maker não confirmar o meu pagamento {code} apesar de eu o ter pago?
 
-É um cenário de conflito. Nota que, se o Maker ficar em silêncio, a oferta é confirmada automaticamente a favor do Taker após um tempo limite. (Ver "Disputas")
+É um cenário de conflito. Se o Maker ficar em silêncio, a oferta é confirmada automaticamente a favor do Taker após um tempo limite. Se o Taker pagou uma caução, é o coordenador que verifica o pagamento: guarda uma captura de ecrã. (Ver "Disputas")
 
 #### O que acontece se o Taker aceitar a oferta mas não pagar de facto o código {code}?
 
@@ -111,7 +111,7 @@ O Taker só entra na troca depois de o Maker já ter bloqueado Bitcoin numa hold
 
 Como o Taker tem de fornecer provas verificáveis em qualquer disputa, não há forma viável de obter Bitcoin de forma fraudulenta. Um Taker desonesto só consegue fazer perder tempo — o seu, o do Maker e o do coordenador.
 
-> **Nota:** está previsto para o futuro um sistema de caução (bond) para takers, que acrescentará uma penalização financeira aos takers que fazem o coordenador perder tempo com disputas frívolas ou trocas abandonadas.
+> **Caução para novos takers:** um coordenador pode pedir uma pequena caução reembolsável (5% por predefinição) antes de a reserva contar. É devolvida após uma troca bem-sucedida. Perde-a se cancelar, deixar passar o tempo ou perder uma disputa. Se o seu código foi rejeitado sem culpa sua, pode pedir uma análise ao coordenador no prazo de 24 horas. Os takers com um bom histórico nesse coordenador não precisam dela. Nas definições pode ativar o pagamento automático.
 
 #### O que motiva o coordenador a agir com honestidade?
 

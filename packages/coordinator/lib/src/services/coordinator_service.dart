@@ -32,6 +32,10 @@ import '../models/pay_offer_result.dart';
 import '../models/payment_status.dart';
 import '../models/outgoing_payment_attempt.dart';
 import '../models/pending_offer_intent.dart';
+import '../models/rpc_exception.dart';
+import '../models/stored_setting.dart';
+import '../models/taker_bond.dart';
+import '../models/taker_trust.dart';
 import '../models/offer_initiation_receipt.dart';
 import 'payment_diagnostics.dart';
 import 'nostr_service.dart';
@@ -44,6 +48,7 @@ import '../logging/app_logger.dart';
 // coordinator's common services without widening its public API.
 part 'coordinator_flow_generic.dart';
 part 'coordinator_hold_guard.dart';
+part 'coordinator_taker_bond.dart';
 // Flow action implementations (one file per yml action keyword).
 part 'actions/all_actions.dart';
 part 'actions/common/accept_taker_invoice.dart';
@@ -648,6 +653,19 @@ class CoordinatorService {
   // Fee percentages, configurable via environment variables
   late final double _makerFeePercentage;
   late final double _takerFeePercentage;
+
+  /// Deposit, in percent of the offer amount, that a taker without a track
+  /// record locks to reserve an offer. 0 disables bonds.
+  double get takerBondPercent => _bondPercentOverride ?? _defaultBondPercent;
+  late final double _defaultBondPercent;
+
+  /// Null: every taker needs a deposit.
+  late final TakerTrust? _takerTrust;
+
+  /// Set by the operator while running; survives restarts.
+  double? _bondPercentOverride;
+  int _bondPercentRevision = 0;
+  static const _bondPercentKey = 'taker_bond_percent';
   late final int? _configuredPendingOfferTimeoutSeconds;
   int get _pendingOfferTimeoutSeconds =>
       _configuredPendingOfferTimeoutSeconds ??
@@ -670,6 +688,7 @@ class CoordinatorService {
       NostrService? nostrService,
       TelegramService? telegramServiceForTest,
       String? paymentSystemIdForTest,
+      TakerTrust? takerTrustForTest,
       String? coordinatorPubkeyForTest,
       FlowEngine? flowEngineForTest,
       PremiumRange? premiumRangeForTest,
@@ -795,6 +814,18 @@ class CoordinatorService {
         double.tryParse(_env['MAKER_FEE'] ?? '') ?? 0.5; // Default to 0.5%
     _takerFeePercentage =
         double.tryParse(_env['TAKER_FEE'] ?? '') ?? 0.5; // Default to 0.5%
+    final bondPercent =
+        double.tryParse(_env['TAKER_BOND_PERCENT']?.trim() ?? '') ?? 5;
+    if (!_isBondPercent(bondPercent)) {
+      throw StateError('TAKER_BOND_PERCENT must be between 0 and 100.');
+    }
+    _defaultBondPercent = bondPercent;
+    final configured = TakerTrust.parse((key) => _env[key]);
+    _takerTrust = takerTrustForTest ?? configured.trust;
+    if (_takerTrust == null) {
+      AppLogger.warning('Every taker needs a deposit while deposits are on: '
+          '${configured.problem}.');
+    }
     _configuredPendingOfferTimeoutSeconds =
         int.tryParse(_env['PENDING_OFFER_TIMEOUT_SECONDS'] ?? '');
     _lightningNetwork =
@@ -849,6 +880,7 @@ class CoordinatorService {
     if (_paymentBackend == null) {
       await _initializePaymentBackend();
     }
+    await _loadBondPercent();
     await _loadFlowEngine();
     if (_telegramService?.isConfigured == true) {
       _telegramCleanup ??= TelegramOfferCleanup(
@@ -865,6 +897,67 @@ class CoordinatorService {
     if (_paymentBackend == null) {
       _scheduleBackendRetry();
     }
+  }
+
+  static bool _isBondPercent(num value) =>
+      value.isFinite && value >= 0 && value <= 100;
+
+  Future<void> _loadBondPercent() async =>
+      _useBondPercent(
+          await _dbService.getSetting(_paymentSystem.id, _bondPercentKey));
+
+  void _useBondPercent(StoredSetting? stored) {
+    // An older answer may arrive after a newer one.
+    if (stored == null || stored.revision < _bondPercentRevision) return;
+    final percent = double.tryParse(stored.value ?? '');
+    final valid = percent != null && _isBondPercent(percent);
+    if (stored.value != null && !valid) {
+      AppLogger.warning('Ignoring the stored taker deposit '
+          '"${stored.value}"; using $_defaultBondPercent%.');
+    }
+    _bondPercentOverride = valid ? percent : null;
+    _bondPercentRevision = stored.revision;
+  }
+
+  /// What the operator sees in the coordinator console.
+  Map<String, dynamic> bondSettings() => {
+        'percent': takerBondPercent,
+        'default_percent': _defaultBondPercent,
+        'uses_default': _bondPercentOverride == null,
+        'revision': _bondPercentRevision,
+      };
+
+  /// `set_bond_percent`: takes effect for the next reservation, and is
+  /// announced to apps at once. Deposits already asked for keep their amount.
+  /// [params] `percent` is null to go back to TAKER_BOND_PERCENT. `revision` is
+  /// the one the operator saw, so that two operators cannot undo each other
+  /// unknowingly, and an old request cannot be replayed.
+  Future<Map<String, dynamic>> setBondPercent(
+      Map<String, dynamic> params) async {
+    final percent = params['percent'];
+    final revision = params['revision'];
+    if (!params.containsKey('percent') ||
+        percent != null && (percent is! num || !_isBondPercent(percent)) ||
+        revision is! int ||
+        revision < 0) {
+      throw const RpcException('INVALID_PARAMS',
+          'The deposit must be between 0 and 100 percent.');
+    }
+    final value = (percent as num?)?.toDouble().toString();
+    final before = takerBondPercent;
+    final saved = await _dbService.saveSetting(
+        _paymentSystem.id, _bondPercentKey, value,
+        expectedRevision: revision);
+    if (saved == null) {
+      await _loadBondPercent();
+      throw const RpcException('CHANGED_MEANWHILE',
+          'The deposit was changed in the meantime. Reload and try again.');
+    }
+    _useBondPercent(saved);
+    AppLogger.info('Operator changed the taker deposit from $before% to '
+        '$takerBondPercent%${percent == null ? ' (default)' : ''}.');
+    unawaited(_nostrService?.refreshInfo());
+    return bondSettings();
   }
 
   Future<void> _loadFlowEngine() async {
@@ -892,6 +985,8 @@ class CoordinatorService {
     // Deep self-check beyond structural parse: effects, timer durations,
     // payout wiring and nip69. Any inconsistency prevents startup.
     flow.validateDefinition();
+    _dbService.openReservationStates =
+        openReservationStatesOf(_flowEngine.definition);
     AppLogger.info(
         'FLOW ENGINE: generic enforcement active for method "$method" '
         '(flow=$flowId).');
@@ -1747,7 +1842,8 @@ class CoordinatorService {
 
   /// Durable, at-most-once outgoing payment. Every instruction gets a stable
   /// attempt row before submission. A resumed submitted/unknown attempt is
-  /// reconciled and never blindly sent again.
+  /// reconciled and never blindly sent again. The attempt belongs to [revision],
+  /// by default that of the offer.
   Future<_OutgoingPaymentResult> _attemptOutgoingPayment({
     required Offer offer,
     required String purpose,
@@ -1755,6 +1851,7 @@ class CoordinatorService {
     required String? bolt12Offer,
     required int amountSats,
     required int feeLimitSat,
+    int? revision,
   }) async {
     final backend = _paymentBackend;
     if (backend == null) {
@@ -1774,7 +1871,7 @@ class CoordinatorService {
       id: const Uuid().v4(),
       offerId: offer.id,
       purpose: purpose,
-      offerStateRevision: offer.stateRevision,
+      offerStateRevision: revision ?? offer.stateRevision,
       paymentType: invoice != null
           ? OutgoingPaymentType.bolt11
           : OutgoingPaymentType.bolt12,
@@ -2112,8 +2209,12 @@ class CoordinatorService {
           (_) => unawaited(reconcilePendingOffers()));
       unawaited(reconcilePendingOffers());
       _holdCheckTimer ??= Timer.periodic(
-          const Duration(minutes: 1), (_) => unawaited(flow.checkHolds()));
+          const Duration(minutes: 1), (_) {
+        unawaited(flow.checkHolds());
+        unawaited(flow.bonds.sweep());
+      });
       unawaited(flow.checkHolds());
+      unawaited(flow.bonds.sweep());
     }
 
     AppLogger.info('Nostr service set for status update publishing');
@@ -2228,6 +2329,7 @@ class CoordinatorService {
     }
     _invoiceSubscriptions.clear();
     _invoiceSubscriptionTokens.clear();
+    await _flow?.bonds.shutdown();
     await _pendingRecovery;
     await Future.wait(_pendingOfferWork.values.toList());
     _pendingOffers.clear();
@@ -2714,6 +2816,7 @@ class CoordinatorService {
       reservationSeconds: _reservationSeconds,
       makerFee: _makerFeePercentage,
       takerFee: _takerFeePercentage,
+      takerBondPercent: takerBondPercent,
       minAmountSats: _minAmountSats,
       maxAmountSats: _maxAmountSats,
       takerChargedAutoConfirmSeconds: _takerChargedAutoConfirmTimeoutSeconds,

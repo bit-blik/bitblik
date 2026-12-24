@@ -94,7 +94,7 @@ Le maker verrouille les Bitcoin **avant** de recevoir le code :
 
 Comme le taker doit fournir des preuves vérifiables en litige, il n'existe aucun moyen viable d'escroquer un maker.
 
-> **Note :** un système de caution (bond) pour les takers est prévu, pénalisant le temps gaspillé du coordinateur.
+> **Caution pour les nouveaux takers :** un coordinateur peut demander une petite caution remboursable (5 % par défaut) avant qu'une réservation compte. Elle vous est rendue après un échange réussi. Vous la perdez si vous annulez, dépassez le délai ou perdez un litige. Si votre code a été refusé sans que ce soit votre faute, vous pouvez demander un examen au coordinateur dans les 24 heures. Les takers ayant un bon historique chez ce coordinateur n'en ont pas besoin. Dans les paramètres, vous pouvez activer son paiement automatique.
 
 #### Qu'est-ce qui incite le coordinateur à l'honnêteté ?
 

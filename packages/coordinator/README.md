@@ -198,6 +198,63 @@ checked against the market value; `MAX_AMOUNT_SATS` is checked against both
 the market value and the discounted amount, so a discount can never put more
 than `MAX_AMOUNT_SATS` into the hold invoice.
 
+### 6. Taker deposits
+
+Reserving an offer is free, and so is a new Nostr key, so anyone could keep
+offers blocked. Takers therefore lock a deposit in a hold invoice before their
+reservation counts. Takers with a good track record on this coordinator do not
+need one.
+
+You decide what a good track record is, with three settings:
+`TAKER_BOND_TRUST_TRADES` (completed trades), `TAKER_BOND_TRUST_MAKERS` (with how
+many different makers) and `TAKER_BOND_TRUST_DAYS` (in how many days). They have
+no default, and unless all three are set, **every taker needs a deposit**. Choose
+your own values and do not publish them: a script could aim for exactly those.
+
+`TAKER_BOND_PERCENT` sets the deposit in percent of the offer amount. It
+defaults to `5`; `0` turns deposits off. The operator can change it at any time
+in the coordinator console of the app, under **Taker deposit**. That applies
+without a restart, is announced to apps in the coordinator info, and from then
+on overrides `TAKER_BOND_PERCENT` until the operator picks "Use default". It is
+stored in the `coordinator_settings` table.
+
+| What happens | Deposit |
+| --- | --- |
+| Not paid within 3 minutes, or another taker was first | returned |
+| Trade completed | returned |
+| Taker sent a code, but the maker did not fetch it in time | returned |
+| The maker's hold invoice was about to expire first | returned |
+| Taker cancels, or does not send or pay the code in time | kept |
+| TWINT: taker reports a payment, maker does not answer | becomes a dispute |
+| Trade goes to dispute | collected at once, so it cannot expire |
+| Dispute won by the taker | paid back; the app claims it |
+| Dispute won by the maker | kept |
+| Dispute ruled "no fault" | paid back, and the maker is refunded |
+
+An unpaid deposit does not block the offer: the first taker to pay gets it. The
+unpaid invoices of all others are canceled at once, a payment already on its way
+is returned, and their apps say that someone else was faster. A taker can have only one unfinished reservation at a time, with or without a
+deposit. The number of new deposit invoices per minute is limited, to protect
+the wallet.
+
+**Reviews.** A taker who sent a code that was rejected, or was shown a code that
+did not work, can lose the deposit through no fault of their own. Within 24 hours
+they can ask you once to review it. The offer and the maker are not affected: the
+offer is back on the list at once. The coordinator console lists open reviews
+with the taker's explanation, the maker's remark, the history and a chat.
+Return or keep the deposit within 7 days; after that it stays kept.
+
+**Before you upgrade:** apps from before this feature cannot pay a deposit. A
+taker who needs a deposit sees "Please update the app. You now need a 5%
+deposit." and cannot reserve. Takers who can skip it are not affected. Set
+`TAKER_BOND_PERCENT=0`, or the console setting, until updated apps are available
+to your users. The Lightning wallet must support hold invoices with a CLTV delta
+of at least 144 blocks, as for maker payments.
+
+Amounts and states are in the `taker_bonds` table. If you change the wallet
+backend, first let open deposits finish: they can only be returned or collected
+by the wallet that issued them.
+
 ## Memory Profiling
 
 ### Runtime snapshots

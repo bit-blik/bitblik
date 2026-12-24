@@ -49,6 +49,10 @@ import 'src/screens/notification_settings_screen.dart';
 import 'src/screens/wallet_details_screen.dart';
 import 'src/screens/wallet_screen.dart';
 import 'src/widgets/relay_dots.dart';
+import 'src/screens/taker_flow/taker_bond_screen.dart';
+import 'src/screens/taker_bond_review_screen.dart';
+import 'src/screens/taker_bond_settings_screen.dart';
+import 'src/services/taker_bond.dart';
 
 // Import our platform detection utility
 
@@ -208,6 +212,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: OfferCreationSettingsScreen.routeName,
             builder: (context, state) => const OfferCreationSettingsScreen(),
+          ),
+          GoRoute(
+            path: TakerBondScreen.routeName,
+            // Nothing to show after a page reload in the browser.
+            redirect: (context, state) =>
+                state.extra is TakerBondRequest ? null : '/offers',
+            builder: (context, state) =>
+                TakerBondScreen(state.extra! as TakerBondRequest),
+          ),
+          GoRoute(
+            path: TakerBondReviewScreen.routeName,
+            builder: (context, state) => TakerBondReviewScreen(
+              paymentHash: state.uri.queryParameters['id'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: TakerBondSettingsScreen.routeName,
+            builder: (context, state) => const TakerBondSettingsScreen(),
           ),
           GoRoute(
             path: DisplaySettingsScreen.routeName,
@@ -387,6 +409,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
         // Warm up wallets (especially NWC) in background regardless of route.
         ref.read(walletWarmupProvider);
+        ref.read(takerBondWatcherProvider);
         unawaited(ref.read(nfcLnurlServiceProvider).ensureForegroundScanning());
 
         // // Start listening to connectivity changes
