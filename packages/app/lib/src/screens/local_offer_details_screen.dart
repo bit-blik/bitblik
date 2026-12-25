@@ -85,8 +85,11 @@ class LocalOfferDetailsScreen extends ConsumerWidget {
   }
 
   Future<void> _refreshOfferDetails(WidgetRef ref) async {
+    // The page may be left before this ends, and `ref` with it.
+    final activeOffer = ref.read(activeOfferProvider.notifier);
+    final stored = ref.read(myOffersProvider.future);
     await ref.read(takerBondsProvider.notifier).check();
-    final offers = await ref.read(myOffersProvider.future);
+    final offers = await stored;
     Offer? offer;
     for (final candidate in offers) {
       if (candidate.id == offerId) {
@@ -99,7 +102,7 @@ class LocalOfferDetailsScreen extends ConsumerWidget {
     }
 
     try {
-      await ref.read(activeOfferProvider.notifier).refreshOfferDetails(offer);
+      await activeOffer.refreshOfferDetails(offer);
     } catch (_) {
       // Unavailable coordinator status must not erase the local trade.
     }

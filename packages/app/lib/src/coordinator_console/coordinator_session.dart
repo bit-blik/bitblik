@@ -300,14 +300,7 @@ class CoordinatorSession extends ChangeNotifier {
         authenticateAs: [account],
         cacheRead: false,
         cacheWrite: true,
-        filter: Filter(
-          kinds: [GiftWrap.kGiftWrapEventkind],
-          pTags: [account.pubkey],
-          since:
-              Nip01Event.secondsSinceEpoch() -
-              const Duration(days: 3).inSeconds,
-          limit: 200,
-        ),
+        filter: dmInboxFilter(account.pubkey, limit: 200),
       );
       _dmInboxSubscriptions[relay] = subscription;
       _dmInboxEvents[relay] = subscription.stream.listen((wrappedEvent) {
@@ -408,14 +401,7 @@ class CoordinatorSession extends ChangeNotifier {
             cacheRead: false,
             cacheWrite: true,
             timeout: const Duration(seconds: 8),
-            filter: Filter(
-              kinds: const [GiftWrap.kGiftWrapEventkind],
-              pTags: [account.pubkey],
-              since:
-                  Nip01Event.secondsSinceEpoch() -
-                  const Duration(days: 3).inSeconds,
-              limit: 500,
-            ),
+            filter: dmInboxFilter(account.pubkey, limit: 500),
           );
           await for (final wrappedEvent in response.stream) {
             await _cacheAndForwardDmInboxEvent(wrappedEvent, account.pubkey);
@@ -488,9 +474,7 @@ class CoordinatorSession extends ChangeNotifier {
         filter: Filter(
           kinds: const [Dms.kLegacyNip04MessageKind],
           pTags: [account.pubkey],
-          since:
-              Nip01Event.secondsSinceEpoch() -
-              const Duration(days: 3).inSeconds,
+          since: Nip01Event.secondsSinceEpoch() - kDmInboxLookback.inSeconds,
           limit: 200,
         ),
       );

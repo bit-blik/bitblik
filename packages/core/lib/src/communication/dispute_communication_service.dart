@@ -7,6 +7,22 @@ import 'package:ndk/ndk.dart';
 
 import '../models/offer.dart';
 
+/// How far back private-message inboxes are read. NIP-17 backdates every message
+/// by up to two days, and a deposit review can last more than a week, so a short
+/// window silently hides messages.
+const Duration kDmInboxLookback = Duration(days: 30);
+
+/// Private messages to [pubkey], newest first.
+Filter dmInboxFilter(String pubkey, {int limit = 200, DateTime? now}) => Filter(
+      kinds: const [GiftWrap.kGiftWrapEventkind],
+      pTags: [pubkey],
+      since: (now ?? DateTime.now())
+              .subtract(kDmInboxLookback)
+              .millisecondsSinceEpoch ~/
+          1000,
+      limit: limit,
+    );
+
 /// Client-side evidence policy. Coordinators do not advertise or dictate these
 /// limits; Blossom servers may independently enforce stricter upload limits.
 class EvidenceImagePolicy {

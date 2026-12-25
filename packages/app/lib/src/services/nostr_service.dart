@@ -115,6 +115,7 @@ class NostrService {
   Timer? _idleConnectionCleanup;
   Timer? _backgroundDiagnosticsTimer;
   int _dmInboxLeases = 0;
+  List<String> _dmInboxRelays = const [];
   final _dmMessageController = StreamController<Nip17Message>.broadcast();
   final Map<String, Nip17Message> _dmMessagesByRumorId = {};
   final Map<String, Offer> _knownOffers = {};
@@ -566,6 +567,31 @@ class NostrService {
     }
   }
 
+  /// Asks the inbox relays again, in case the live subscription missed
+  /// something. New messages arrive through [dmMessages].
+  Future<void> refreshDmInbox() async {
+    await ensureDmInboxReady();
+    final ndk = _ndk;
+    final account = ndk?.accounts.getLoggedAccount();
+    if (ndk == null || account == null || _dmInboxRelays.isEmpty) return;
+    final events = await ndk.requests
+        .query(
+          name: 'bitblik-dm-refresh',
+          explicitRelays: _dmInboxRelays,
+          authenticateAs: [account],
+          cacheRead: false,
+          cacheWrite: true,
+          timeout: const Duration(seconds: 8),
+          // Not the filter of the live subscription: NDK would join the two
+          // requests, and the end of this one would close the other.
+          filter: dmInboxFilter(account.pubkey, limit: 500),
+        )
+        .future;
+    await Future.wait([
+      for (final event in events) _parseLiveDm(event, account.pubkey),
+    ]);
+  }
+
   /// Releases a dispute UI's inbox lease and closes the relay subscription
   /// once the last consumer leaves.
   Future<void> releaseDmInbox() async {
@@ -677,14 +703,9 @@ class NostrService {
       authenticateAs: [account],
       cacheRead: false,
       cacheWrite: true,
-      filter: Filter(
-        kinds: [GiftWrap.kGiftWrapEventkind],
-        pTags: [account.pubkey],
-        since:
-            Nip01Event.secondsSinceEpoch() - const Duration(days: 3).inSeconds,
-        limit: 200,
-      ),
+      filter: dmInboxFilter(account.pubkey),
     );
+    _dmInboxRelays = inboxRelays;
     _dmInboxSubscription = subscription;
     _dmInboxEvents = subscription.stream.listen((wrappedEvent) {
       unawaited(_parseLiveDm(wrappedEvent, account.pubkey));

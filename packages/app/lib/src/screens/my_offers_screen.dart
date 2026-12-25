@@ -79,8 +79,9 @@ class _MyOffersScreenState extends ConsumerState<MyOffersScreen> {
         }
       }),
     );
+    if (!mounted) return;
     await ref.read(takerBondsProvider.notifier).check();
-    ref.invalidate(myOffersProvider);
+    if (mounted) ref.invalidate(myOffersProvider);
   }
 
   List<Offer> _applyFilter(

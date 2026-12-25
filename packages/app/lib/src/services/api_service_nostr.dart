@@ -65,6 +65,8 @@ class ApiServiceNostr {
 
   Future<void> releaseDmInbox() => _nostrService.releaseDmInbox();
 
+  Future<void> refreshDmInbox() => _nostrService.refreshDmInbox();
+
   Future<void> switchNekoIdentity() => _nostrService.switchNekoIdentity();
 
   Stream<Nip17Message> get dmMessages => _nostrService.dmMessages;

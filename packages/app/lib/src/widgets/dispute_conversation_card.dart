@@ -115,7 +115,8 @@ class _DisputeConversationCardState
         messages.clear();
         loadingMessages = true;
       });
-      if (_writable) await _startDmInboxListener(account);
+      // Also when read-only: the last message often comes with the ruling.
+      await _startDmInboxListener(account);
       await _replaceMessages(forceRefresh: true);
     } catch (exception) {
       if (!mounted) return;
@@ -248,7 +249,16 @@ class _DisputeConversationCardState
     return loaded;
   }
 
-  void _refresh() => unawaited(_replaceMessages(forceRefresh: true));
+  void _refresh() => unawaited(() async {
+    if (ownsDmInboxLease) {
+      try {
+        await ref.read(apiServiceProvider).refreshDmInbox();
+      } catch (exception) {
+        Logger.log.w(() => '[DisputeChat] Inbox refresh failed: $exception');
+      }
+    }
+    if (mounted) await _replaceMessages(forceRefresh: true);
+  }());
 
   Future<void> _replaceMessages({required bool forceRefresh}) async {
     final generation = ++loadGeneration;
