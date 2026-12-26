@@ -127,6 +127,17 @@ android {
             }
             // else: leave unset -> AGP's default debug signing config is used
         }
+        // For installing test builds over a slow connection: same app as debug,
+        // but a fraction of its size. Keeps logs, readable stack traces and
+        // DevTools; no hot reload, breakpoints or asserts. Only for arm64 phones:
+        //   flutter build apk --profile --flavor bitblik -t lib/main_bitblik.dart \
+        //     --target-platform android-arm64
+        getByName("profile") {
+            applicationIdSuffix = ".dev"
+            if (cfg != null) {
+                signingConfig = cfg
+            }
+        }
     }
 
     // Payment-system flavors. Use the matching entrypoint so the app's default
@@ -181,5 +192,16 @@ tasks.configureEach {
     val variant = Regex("package(.+)UnitTestForUnitTest").matchEntire(name)?.groupValues?.get(1)
     if (variant != null) {
         dependsOn("copyFlutterAssets$variant")
+    }
+}
+
+// Native libraries compressed, and only for arm64. (Flutter adds the other ABIs
+// to every build, so abiFilters cannot leave them out.)
+androidComponents {
+    onVariants(selector().withBuildType("profile")) { variant ->
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
+        variant.packaging.jniLibs.excludes.addAll(
+            "lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**"
+        )
     }
 }

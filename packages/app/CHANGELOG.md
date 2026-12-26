@@ -1,3 +1,26 @@
+## [0.12.0] - 2026-12-26
+
+- feat: takers without a good track record lock a bond (a refundable security deposit), so that scripts can't block offers (only for coordinators that ask for it)
+- feat: pay the bond automatically from a connected wallet when reserving
+- feat: see what became of each bond in my offers, and ask the coordinator to review a kept one
+- feat: discount option for makers (negative premium, only for supported coordinators)
+- feat: offers can accept several SK banks, the first taker from any of them gets the offer
+- feat: makers can add a note for the coordinator when reporting that a code didn't work (only for coordinators that ask for bonds)
+- feat: coordinator console: bond reviews, no-fault dispute ruling and bond percentage setting
+- fix: private messages older than about a day sometimes missing in the dispute chat
+- fix: offer creation blocked by small exchange rate changes
+- fix: offer creation blocked by an earlier attempt that the coordinator never answered
+- fix: use the default wallet for receiving, also when another wallet supports bolt12
+- fix: veks.li download buttons pointing at the BitBlik builds
+- fix: remove relay.damus.io from the default relays
+- build: iOS app now requires iOS 15.5
+- coordinator: fix trades getting stuck when the hold invoice runs out before the maker confirms
+- coordinator: fix taker payouts getting stuck when the taker's invoice expired (LND and NWC)
+- coordinator: stop asking the wallet forever about invoices it never created
+- coordinator: reservation time configurable with RESERVATION_SECONDS
+- build: web app as multi-arch docker image and Umbrel app
+- build: iOS builds on GitHub Actions, Flutter 3.50.1, ObjectBox 6 and newer NDK
+
 ## [0.11.4] - 2026-10-09
 - fix: stale coordinator info (fees) in browsers with outdated saved data
 

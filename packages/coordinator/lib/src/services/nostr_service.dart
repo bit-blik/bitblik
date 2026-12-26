@@ -12,7 +12,7 @@ import 'coordinator_request_listener.dart';
 import 'relay_delivery.dart';
 import 'package:bitblik_core/core.dart';
 import '../logging/app_logger.dart';
-import '../models/offer_initiation_receipt.dart';
+import '../models/rpc_exception.dart';
 
 /// Service to handle Nostr communication for the coordinator
 /// Implements info replaceable events and NIP-44 encrypted request/response
@@ -711,7 +711,7 @@ class NostrService {
           request.method, request.params, event.pubKey,
           clientVersion: request.client, requestId: id);
       await _sendResponse(event.pubKey, id, response);
-    } on OfferInitiationException catch (e) {
+    } on RpcException catch (e) {
       await _sendErrorResponse(event.pubKey, id, e.code, e.message);
     } catch (e) {
       AppLogger.info('Error handling request: $e');
@@ -740,6 +740,28 @@ class NostrService {
             makerId: userPubkey,
             operationId: params['operation_id'] as String? ?? '',
           );
+
+        case kRpcListTakerBonds:
+          return await _coordinatorService.flow.bonds.listOwn(userPubkey);
+
+        case kRpcGetTakerBond:
+        case kRpcCancelTakerBond:
+        case kRpcClaimTakerBond:
+        case kRpcRequestBondReview:
+          final offerId = params['offer_id'] as String?;
+          if (offerId == null || offerId.isEmpty) {
+            throw Exception('Missing required parameter: offer_id');
+          }
+          final bonds = _coordinatorService.flow.bonds;
+          return switch (method) {
+            kRpcGetTakerBond => await bonds.status(offerId, userPubkey,
+                hash: params['payment_hash'] as String?),
+            kRpcRequestBondReview =>
+              await bonds.requestReview(offerId, userPubkey, params),
+            kRpcCancelTakerBond => await bonds.cancel(offerId, userPubkey,
+                hash: params['payment_hash'] as String?),
+            _ => await bonds.claim(offerId, userPubkey, params),
+          };
 
         case kRpcGetInfo:
           final info = await _coordinatorService.getCoordinatorInfo();
@@ -809,6 +831,29 @@ class NostrService {
           } else {
             return {};
           }
+
+        case kRpcGetBondSettings:
+        case kRpcSetBondPercent:
+          if (coordinatorPubkey == null ||
+              userPubkey.toLowerCase() != coordinatorPubkey!.toLowerCase()) {
+            throw StateError(
+                'Only the authenticated coordinator can change bonds.');
+          }
+          return method == kRpcSetBondPercent
+              ? await _coordinatorService.setBondPercent(params)
+              : _coordinatorService.bondSettings();
+
+        case kRpcListBondReviews:
+        case kRpcResolveBondReview:
+          if (coordinatorPubkey == null ||
+              userPubkey.toLowerCase() != coordinatorPubkey!.toLowerCase()) {
+            throw StateError(
+                'Only the authenticated coordinator can review bonds.');
+          }
+          final bonds = _coordinatorService.flow.bonds;
+          return method == kRpcListBondReviews
+              ? await bonds.listReviews()
+              : await bonds.resolveReview(params);
 
         case kRpcListDisputes:
           final coordinatorKey = coordinatorPubkey;
@@ -902,6 +947,11 @@ class NostrService {
           final includeBlikCode = isCoordinator ||
               _coordinatorService.offerUsesMakerProvidedCode(offer) &&
                   offer.takerPubkey == userPubkey;
+          final isMaker = !isCoordinator && offer.makerPubkey == userPubkey;
+          final takerBond = isMaker
+              ? null
+              : await _coordinatorService.flow.bonds
+                  .describe(offer, taker: isCoordinator ? null : userPubkey);
           // Coordinator authorization derives only from the signed request
           // author matching this running service's own key. Participant
           // responses preserve the existing maker-identity redaction.
@@ -916,6 +966,7 @@ class NostrService {
             if (coordinatorKey != null)
               'coordinator_pubkey': coordinatorKey.toLowerCase(),
             'payment_system': _coordinatorService.paymentSystem.id,
+            if (takerBond != null) 'taker_bond': takerBond,
             if (isCoordinator || offer.makerPubkey == userPubkey)
               'maker_refund_invoice_ready': offer.makerRefundOffer != null ||
                   (offer.makerRefundInvoice != null &&
@@ -933,6 +984,8 @@ class NostrService {
                 'type': _coordinatorService.paymentBackendType,
                 'available': _coordinatorService.paymentBackendType != 'none',
               },
+            // Tells the console that this version knows the ruling.
+            if (isCoordinator) 'no_fault_ruling': true,
             if (isCoordinator)
               'decision_amounts': {
                 'maker_refund_sats': _coordinatorService
@@ -977,7 +1030,7 @@ class NostrService {
           throw Exception('Unknown method: $method');
       }
     } catch (e) {
-      if (e is OfferInitiationException) rethrow;
+      if (e is RpcException) rethrow;
       throw Exception('Error processing request: $e');
     }
   }

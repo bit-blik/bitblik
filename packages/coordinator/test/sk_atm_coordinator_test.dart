@@ -5,6 +5,7 @@ import 'package:bitblik_core/core.dart';
 import 'package:bitblik_coordinator/src/models/create_hold_invoice_result.dart';
 import 'package:bitblik_coordinator/src/models/invoice_status.dart';
 import 'package:bitblik_coordinator/src/models/invoice_update.dart';
+import 'package:bitblik_coordinator/src/models/taker_trust.dart';
 import 'package:bitblik_coordinator/src/services/coordinator_service.dart';
 import 'package:bitblik_coordinator/src/services/database_service.dart';
 import 'package:bitblik_coordinator/src/services/telegram_service.dart';
@@ -77,6 +78,9 @@ class _CountingTelegramService extends TelegramService {
 /// all banks; per-bank code validity comes from `$code_validity`).
 int _stateRevision = 0;
 
+/// Lets the mocked database decide that a taker needs no deposit.
+const anyTrust = TakerTrust(trades: 1, makers: 1, days: 1);
+
 void main() {
   setUp(() => _stateRevision = 0);
   const maker = 'maker_pubkey';
@@ -94,6 +98,7 @@ void main() {
         clock: const Clock(),
         telegramServiceForTest: _FakeTelegramService(),
         paymentSystemIdForTest: 'sk',
+        takerTrustForTest: anyTrust,
       );
       await svc
           .init(); // loads + validates sk_atm.yml (proves $code_validity ok)
@@ -133,6 +138,7 @@ void main() {
         clock: const Clock(),
         telegramServiceForTest: _FakeTelegramService(),
         paymentSystemIdForTest: 'sk',
+        takerTrustForTest: anyTrust,
       );
       await svc.init();
     });
@@ -252,6 +258,7 @@ void main() {
           clock: Clock(() => testClock.now()),
           telegramServiceForTest: _FakeTelegramService(),
           paymentSystemIdForTest: 'sk',
+          takerTrustForTest: anyTrust,
         );
 
         var status = 'blikReceived';
@@ -314,6 +321,8 @@ void main() {
           failureReason: anyNamed('failureReason'),
           clearTakerFields: anyNamed('clearTakerFields'),
           preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+          bondDecision: anyNamed('bondDecision'),
+          abandoned: anyNamed('abandoned'),
           transitionMeta: anyNamed('transitionMeta'),
         )).thenAnswer((inv) async {
           if (inv.namedArguments[#expectedStateRevision] != null &&
@@ -404,6 +413,7 @@ void main() {
         httpClient: httpClient,
         telegramServiceForTest: telegram,
         paymentSystemIdForTest: 'sk',
+        takerTrustForTest: anyTrust,
       );
       await svc.init();
 
@@ -526,6 +536,7 @@ void main() {
         clock: const Clock(),
         telegramServiceForTest: _FakeTelegramService(),
         paymentSystemIdForTest: 'sk',
+        takerTrustForTest: anyTrust,
       );
       await svc.init();
 
@@ -558,6 +569,8 @@ void main() {
         takerBank: anyNamed('takerBank'),
         clearTakerFields: anyNamed('clearTakerFields'),
         preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).thenAnswer((inv) async {
         if (inv.namedArguments[#expectedStateRevision] != null &&
@@ -672,6 +685,7 @@ void main() {
         clock: const Clock(),
         telegramServiceForTest: _FakeTelegramService(),
         paymentSystemIdForTest: 'sk',
+        takerTrustForTest: anyTrust,
       );
       await svc.init();
 
@@ -704,6 +718,8 @@ void main() {
         failureReason: anyNamed('failureReason'),
         clearTakerFields: anyNamed('clearTakerFields'),
         preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).thenAnswer((inv) async {
         if (inv.namedArguments[#expectedStateRevision] != null &&
@@ -849,6 +865,7 @@ void main() {
         clock: const Clock(),
         telegramServiceForTest: telegram,
         paymentSystemIdForTest: 'sk',
+        takerTrustForTest: anyTrust,
       );
       await svc.init();
 
@@ -880,6 +897,8 @@ void main() {
         failureReason: anyNamed('failureReason'),
         clearTakerFields: anyNamed('clearTakerFields'),
         preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).thenAnswer((inv) async {
         if (inv.namedArguments[#expectedStateRevision] != null &&

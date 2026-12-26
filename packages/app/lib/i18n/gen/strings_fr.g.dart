@@ -72,6 +72,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$relays$fr relays = _Translations$relays$fr._(_root);
 	@override late final _Translations$offerNotifications$fr offerNotifications = _Translations$offerNotifications$fr._(_root);
 	@override late final _Translations$altstore$fr altstore = _Translations$altstore$fr._(_root);
+	@override late final _Translations$takerBond$fr takerBond = _Translations$takerBond$fr._(_root);
 }
 
 // Path: app
@@ -538,6 +539,67 @@ class _Translations$altstore$fr extends Translations$altstore$en {
 	@override String step2Button({required Object app}) => 'Installer ${app}';
 	@override String get step2Fallback => 'Toujours pas de succès ? Collez la source dans AltStore';
 	@override String approvalNotice({required Object app, required Object paymentSystem}) => '${app} attend l’approbation iOS d’Apple. En attendant, installez BitBlik : même code, compatible ${paymentSystem}. Changez le pays/système de paiement dans les paramètres.';
+}
+
+// Path: takerBond
+class _Translations$takerBond$fr extends Translations$takerBond$en {
+	_Translations$takerBond$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Caution requise';
+	@override String get why => 'Bloquez une petite caution pour réserver cette offre. Avec un bon historique chez ce coordinateur, elle ne sera plus nécessaire.';
+	@override String get returned => 'Elle vous est rendue après un échange réussi.';
+	@override String get lost => 'Vous la perdez si vous annulez, dépassez le délai ou perdez un litige.';
+	@override String get ready => 'Dès l\'arrivée de la caution, l\'offre est réservée et le délai commence. Préparez votre application bancaire.';
+	@override String payWith({required Object wallet}) => 'Payer avec ${wallet}';
+	@override String get paying => 'Paiement en cours…';
+	@override String get autoPay => 'Payer les cautions automatiquement';
+	@override String waiting({required Object time}) => 'En attente de la caution, reste ${time}';
+	@override String get ended => 'Cette offre n\'est plus disponible : le délai est écoulé ou quelqu\'un a été plus rapide. Si vous avez payé, la caution vous est rendue.';
+	@override String get takenTitle => 'Quelqu\'un a été plus rapide';
+	@override String get takenBody => 'Un autre taker a réservé cette offre avant vous.';
+	@override String get timeUpTitle => 'Le délai est écoulé';
+	@override String get timeUpBody => 'La caution n\'est pas arrivée à temps, l\'offre n\'a donc pas été réservée.';
+	@override String get closedTitle => 'Offre fermée';
+	@override String get closedBody => 'Cette offre n\'est plus disponible.';
+	@override String get ifPaid => 'Votre demande de caution a été annulée. Si vous avez déjà payé, les sats reviennent automatiquement dans votre portefeuille.';
+	@override String get fasterHint => 'Envie d\'être plus rapide la prochaine fois ? Laissez l\'application payer les cautions automatiquement depuis un portefeuille connecté.';
+	@override String get fasterSetUp => 'Configurer le paiement automatique';
+	@override late final _Translations$takerBond$result$fr result = _Translations$takerBond$result$fr._(_root);
+	@override String get back => 'Retour aux offres';
+	@override String get noWallet => 'Aucun portefeuille capable de payer n\'est connecté. Connectez-en un ou payez depuis une autre application.';
+	@override String paymentFailed({required Object details}) => 'Le paiement a échoué : ${details}';
+	@override String get settingsTitle => 'Caution du taker';
+	@override String get settingsIntro => 'Les coordinateurs peuvent demander aux takers une caution remboursable avant de réserver une offre.';
+	@override String autoPayDescription({required Object percent}) => 'Réserver une offre paie la caution aussitôt, sans confirmation. Au-delà de ${percent} % de l\'offre, une confirmation est toujours demandée.';
+	@override String get payFrom => 'Payer depuis';
+	@override String get defaultWallet => 'Portefeuille d\'envoi par défaut';
+	@override String loseTitle({required Object amount}) => 'Vous allez perdre ${amount}';
+	@override String get loseBody => 'Si vous quittez cette offre maintenant, le coordinateur garde votre caution.';
+	@override String get loseReview => 'Si le code n\'a pas fonctionné sans que ce soit votre faute, vous pouvez annuler et demander un examen au coordinateur. Une personne décide alors si la caution vous est rendue.';
+	@override String get stay => 'Garder l\'offre';
+	@override String get cancelAndReview => 'Annuler et demander un examen';
+	@override String get cancelAndLose => 'Annuler et perdre la caution';
+	@override String noticeKept({required Object amount}) => 'Votre caution de ${amount} a été gardée. Demander un examen';
+	@override String noticeInReview({required Object amount}) => 'Votre caution de ${amount} est en cours d\'examen';
+	@override String noticeReturning({required Object amount}) => 'Votre caution de ${amount} vous est rendue';
+	@override String get reviewTitle => 'Examen de la caution';
+	@override String get reviewIntro => 'Expliquez ce qui s\'est passé. Le coordinateur lit votre message et décide de rendre ou non la caution. Vous ne pouvez demander qu\'une fois. Après l\'envoi, vous pourrez ajouter des captures d\'écran.';
+	@override String get reviewHint => 'Que s\'est-il passé ?';
+	@override String get reviewSend => 'Envoyer';
+	@override String reviewWaiting({required Object date}) => 'Le coordinateur décide avant le ${date}. Sinon, la caution reste gardée. Ajoutez ci-dessous une capture du code ou de l\'erreur, et revenez voir s\'il a des questions.';
+	@override String get reviewReturned => 'Le coordinateur vous rend la caution. L\'application la récupère sur votre portefeuille ; gardez-la installée d\'ici là.';
+	@override String get reviewOver => 'Plus rien à faire ici. Cette caution est réglée.';
+	@override String get makerNoteTitle => 'Le code n\'a pas fonctionné ?';
+	@override String get makerNoteHint => 'Que s\'est-il passé ? (facultatif)';
+	@override String get makerNoteHelp => 'Seul le coordinateur le voit. Cela aide si le taker demande à récupérer sa caution.';
+	@override String get makerNoteConfirm => 'Oui, il est invalide';
+	@override String get autoPayHint => 'Plus rapide la prochaine fois : la caution est payée dès que vous réservez. Elle revient sur ce portefeuille après un échange réussi.';
+	@override String get tipTitle => 'Plus rapide la prochaine fois';
+	@override String get tipConnect => 'Connectez un portefeuille capable de payer : l\'application paiera la caution dès que vous réservez. Aucun code à scanner, et moins de risque qu\'un autre soit plus rapide.';
+	@override String get tipSetUp => 'Configurer maintenant (ferme cette caution)';
 }
 
 // Path: common.buttons
@@ -2223,6 +2285,31 @@ class _Translations$offerNotifications$takerPaid$fr extends Translations$offerNo
 	@override String get body => 'Votre paiement Lightning a été envoyé.';
 }
 
+// Path: takerBond.result
+class _Translations$takerBond$result$fr extends Translations$takerBond$result$en {
+	_Translations$takerBond$result$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Caution';
+	@override String get held => 'bloquée';
+	@override String get heldInfo => 'Elle vous est rendue après un échange réussi.';
+	@override String get returning => 'en cours de restitution';
+	@override String get returningInfo => 'Elle est en route vers vous.';
+	@override String get returned => 'rendue';
+	@override String get returnedInfo => 'Vous l\'avez récupérée. Certains portefeuilles mettent un moment à l\'afficher.';
+	@override String get dispute => 'en litige';
+	@override String get disputeInfo => 'Le coordinateur la conserve jusqu\'à la résolution du litige.';
+	@override String get inReview => 'en cours d\'examen';
+	@override String get inReviewInfo => 'Le coordinateur décide si elle vous est rendue.';
+	@override String get kept => 'gardée';
+	@override String get keptInfo => 'Le coordinateur l\'a gardée car vous avez annulé, dépassé le délai ou perdu un litige.';
+	@override String get keptReviewableInfo => 'Le coordinateur l\'a gardée car vous avez annulé ou dépassé le délai. Si ce n\'était pas votre faute, vous pouvez demander un examen.';
+	@override String get keptAfterReviewInfo => 'Le coordinateur l\'a gardée, même après un examen.';
+	@override String get askReview => 'Demander un examen';
+}
+
 // Path: offers.details.categories
 class _Translations$offers$details$categories$fr extends Translations$offers$details$categories$en {
 	_Translations$offers$details$categories$fr._(TranslationsFr root) : this._root = root, super.internal(root);
@@ -2821,7 +2908,7 @@ class _Translations$twint$flow$makerVerify$fr extends Translations$twint$flow$ma
 	@override String get title => 'Avez-vous reçu le paiement ?';
 	@override String body({required Object amount, required Object code}) => 'Le taker indique avoir payé ${amount} sur votre code ${code}.';
 	@override String get hint => 'Vérifiez le statut du paiement auprès de votre commerçant (terminal de magasin ou transaction en ligne). En cas de doute, attendez et revérifiez plus tard avant de décider.';
-	@override String get autoConfirms => 'Confirme automatiquement';
+	@override String get autoConfirms => 'Temps restant pour répondre';
 	@override String get confirmReceived => 'Confirmer la réception';
 	@override String get openDispute => 'Ouvrir un litige';
 }
@@ -2868,6 +2955,8 @@ class _Translations$twint$flow$takerWait$fr extends Translations$twint$flow$take
 	@override String body({required Object code}) => 'Le maker vérifie si votre paiement ${code} est arrivé chez son commerçant. Il doit confirmer la réception ou ouvrir un litige.';
 	@override String get info => 'Si le maker n\'agit pas avant l\'expiration du minuteur, le paiement se confirme automatiquement et vous recevrez vos sats.';
 	@override String get autoConfirms => 'Confirme automatiquement';
+	@override String get makerAnswers => 'Temps restant au maker pour répondre';
+	@override String get infoDeposit => 'Si le maker ne répond pas avant la fin du minuteur, le coordinateur vérifie le paiement et décide. Gardez-en une capture d\'écran.';
 }
 
 // Path: twint.flow.takerExpired
@@ -3944,7 +4033,7 @@ extension on TranslationsFr {
 			'twint.flow.makerVerify.title' => 'Avez-vous reçu le paiement ?',
 			'twint.flow.makerVerify.body' => ({required Object amount, required Object code}) => 'Le taker indique avoir payé ${amount} sur votre code ${code}.',
 			'twint.flow.makerVerify.hint' => 'Vérifiez le statut du paiement auprès de votre commerçant (terminal de magasin ou transaction en ligne). En cas de doute, attendez et revérifiez plus tard avant de décider.',
-			'twint.flow.makerVerify.autoConfirms' => 'Confirme automatiquement',
+			'twint.flow.makerVerify.autoConfirms' => 'Temps restant pour répondre',
 			'twint.flow.makerVerify.confirmReceived' => 'Confirmer la réception',
 			'twint.flow.makerVerify.openDispute' => 'Ouvrir un litige',
 			'twint.flow.makerRecode.title' => 'Offre expirée',
@@ -3964,6 +4053,8 @@ extension on TranslationsFr {
 			'twint.flow.takerWait.body' => ({required Object code}) => 'Le maker vérifie si votre paiement ${code} est arrivé chez son commerçant. Il doit confirmer la réception ou ouvrir un litige.',
 			'twint.flow.takerWait.info' => 'Si le maker n\'agit pas avant l\'expiration du minuteur, le paiement se confirme automatiquement et vous recevrez vos sats.',
 			'twint.flow.takerWait.autoConfirms' => 'Confirme automatiquement',
+			'twint.flow.takerWait.makerAnswers' => 'Temps restant au maker pour répondre',
+			'twint.flow.takerWait.infoDeposit' => 'Si le maker ne répond pas avant la fin du minuteur, le coordinateur vérifie le paiement et décide. Gardez-en une capture d\'écran.',
 			'twint.flow.takerExpired.title' => ({required Object code}) => '${code} probablement expiré',
 			'twint.flow.takerExpired.warning' => ({required Object code}) => 'Le code ${code} a probablement expiré. Vous devez maintenant prendre une décision importante — choisissez avec soin.',
 			'twint.flow.takerExpired.optionPaid' => ({required Object code}) => 'Si vous AVEZ payé le code ${code} dans votre application bancaire, marquez-le comme payé. Cela vous engage : le maker devra confirmer pour débloquer le bitcoin, ou ouvrir un litige où les deux parties fourniront des preuves au coordinateur.',
@@ -4329,6 +4420,75 @@ extension on TranslationsFr {
 			'altstore.step2Button' => ({required Object app}) => 'Installer ${app}',
 			'altstore.step2Fallback' => 'Toujours pas de succès ? Collez la source dans AltStore',
 			'altstore.approvalNotice' => ({required Object app, required Object paymentSystem}) => '${app} attend l’approbation iOS d’Apple. En attendant, installez BitBlik : même code, compatible ${paymentSystem}. Changez le pays/système de paiement dans les paramètres.',
+			'takerBond.title' => 'Caution requise',
+			'takerBond.why' => 'Bloquez une petite caution pour réserver cette offre. Avec un bon historique chez ce coordinateur, elle ne sera plus nécessaire.',
+			'takerBond.returned' => 'Elle vous est rendue après un échange réussi.',
+			'takerBond.lost' => 'Vous la perdez si vous annulez, dépassez le délai ou perdez un litige.',
+			'takerBond.ready' => 'Dès l\'arrivée de la caution, l\'offre est réservée et le délai commence. Préparez votre application bancaire.',
+			'takerBond.payWith' => ({required Object wallet}) => 'Payer avec ${wallet}',
+			'takerBond.paying' => 'Paiement en cours…',
+			'takerBond.autoPay' => 'Payer les cautions automatiquement',
+			'takerBond.waiting' => ({required Object time}) => 'En attente de la caution, reste ${time}',
+			'takerBond.ended' => 'Cette offre n\'est plus disponible : le délai est écoulé ou quelqu\'un a été plus rapide. Si vous avez payé, la caution vous est rendue.',
+			'takerBond.takenTitle' => 'Quelqu\'un a été plus rapide',
+			'takerBond.takenBody' => 'Un autre taker a réservé cette offre avant vous.',
+			'takerBond.timeUpTitle' => 'Le délai est écoulé',
+			'takerBond.timeUpBody' => 'La caution n\'est pas arrivée à temps, l\'offre n\'a donc pas été réservée.',
+			'takerBond.closedTitle' => 'Offre fermée',
+			'takerBond.closedBody' => 'Cette offre n\'est plus disponible.',
+			'takerBond.ifPaid' => 'Votre demande de caution a été annulée. Si vous avez déjà payé, les sats reviennent automatiquement dans votre portefeuille.',
+			'takerBond.fasterHint' => 'Envie d\'être plus rapide la prochaine fois ? Laissez l\'application payer les cautions automatiquement depuis un portefeuille connecté.',
+			'takerBond.fasterSetUp' => 'Configurer le paiement automatique',
+			'takerBond.result.title' => 'Caution',
+			'takerBond.result.held' => 'bloquée',
+			'takerBond.result.heldInfo' => 'Elle vous est rendue après un échange réussi.',
+			'takerBond.result.returning' => 'en cours de restitution',
+			'takerBond.result.returningInfo' => 'Elle est en route vers vous.',
+			'takerBond.result.returned' => 'rendue',
+			'takerBond.result.returnedInfo' => 'Vous l\'avez récupérée. Certains portefeuilles mettent un moment à l\'afficher.',
+			'takerBond.result.dispute' => 'en litige',
+			'takerBond.result.disputeInfo' => 'Le coordinateur la conserve jusqu\'à la résolution du litige.',
+			'takerBond.result.inReview' => 'en cours d\'examen',
+			'takerBond.result.inReviewInfo' => 'Le coordinateur décide si elle vous est rendue.',
+			'takerBond.result.kept' => 'gardée',
+			'takerBond.result.keptInfo' => 'Le coordinateur l\'a gardée car vous avez annulé, dépassé le délai ou perdu un litige.',
+			'takerBond.result.keptReviewableInfo' => 'Le coordinateur l\'a gardée car vous avez annulé ou dépassé le délai. Si ce n\'était pas votre faute, vous pouvez demander un examen.',
+			'takerBond.result.keptAfterReviewInfo' => 'Le coordinateur l\'a gardée, même après un examen.',
+			'takerBond.result.askReview' => 'Demander un examen',
+			'takerBond.back' => 'Retour aux offres',
+			'takerBond.noWallet' => 'Aucun portefeuille capable de payer n\'est connecté. Connectez-en un ou payez depuis une autre application.',
+			'takerBond.paymentFailed' => ({required Object details}) => 'Le paiement a échoué : ${details}',
+			'takerBond.settingsTitle' => 'Caution du taker',
+			'takerBond.settingsIntro' => 'Les coordinateurs peuvent demander aux takers une caution remboursable avant de réserver une offre.',
+			'takerBond.autoPayDescription' => ({required Object percent}) => 'Réserver une offre paie la caution aussitôt, sans confirmation. Au-delà de ${percent} % de l\'offre, une confirmation est toujours demandée.',
+			'takerBond.payFrom' => 'Payer depuis',
+			'takerBond.defaultWallet' => 'Portefeuille d\'envoi par défaut',
+			'takerBond.loseTitle' => ({required Object amount}) => 'Vous allez perdre ${amount}',
+			'takerBond.loseBody' => 'Si vous quittez cette offre maintenant, le coordinateur garde votre caution.',
+			'takerBond.loseReview' => 'Si le code n\'a pas fonctionné sans que ce soit votre faute, vous pouvez annuler et demander un examen au coordinateur. Une personne décide alors si la caution vous est rendue.',
+			'takerBond.stay' => 'Garder l\'offre',
+			'takerBond.cancelAndReview' => 'Annuler et demander un examen',
+			'takerBond.cancelAndLose' => 'Annuler et perdre la caution',
+			'takerBond.noticeKept' => ({required Object amount}) => 'Votre caution de ${amount} a été gardée. Demander un examen',
+			'takerBond.noticeInReview' => ({required Object amount}) => 'Votre caution de ${amount} est en cours d\'examen',
+			'takerBond.noticeReturning' => ({required Object amount}) => 'Votre caution de ${amount} vous est rendue',
+			'takerBond.reviewTitle' => 'Examen de la caution',
+			_ => null,
+		} ?? switch (path) {
+			'takerBond.reviewIntro' => 'Expliquez ce qui s\'est passé. Le coordinateur lit votre message et décide de rendre ou non la caution. Vous ne pouvez demander qu\'une fois. Après l\'envoi, vous pourrez ajouter des captures d\'écran.',
+			'takerBond.reviewHint' => 'Que s\'est-il passé ?',
+			'takerBond.reviewSend' => 'Envoyer',
+			'takerBond.reviewWaiting' => ({required Object date}) => 'Le coordinateur décide avant le ${date}. Sinon, la caution reste gardée. Ajoutez ci-dessous une capture du code ou de l\'erreur, et revenez voir s\'il a des questions.',
+			'takerBond.reviewReturned' => 'Le coordinateur vous rend la caution. L\'application la récupère sur votre portefeuille ; gardez-la installée d\'ici là.',
+			'takerBond.reviewOver' => 'Plus rien à faire ici. Cette caution est réglée.',
+			'takerBond.makerNoteTitle' => 'Le code n\'a pas fonctionné ?',
+			'takerBond.makerNoteHint' => 'Que s\'est-il passé ? (facultatif)',
+			'takerBond.makerNoteHelp' => 'Seul le coordinateur le voit. Cela aide si le taker demande à récupérer sa caution.',
+			'takerBond.makerNoteConfirm' => 'Oui, il est invalide',
+			'takerBond.autoPayHint' => 'Plus rapide la prochaine fois : la caution est payée dès que vous réservez. Elle revient sur ce portefeuille après un échange réussi.',
+			'takerBond.tipTitle' => 'Plus rapide la prochaine fois',
+			'takerBond.tipConnect' => 'Connectez un portefeuille capable de payer : l\'application paiera la caution dès que vous réservez. Aucun code à scanner, et moins de risque qu\'un autre soit plus rapide.',
+			'takerBond.tipSetUp' => 'Configurer maintenant (ferme cette caution)',
 			_ => null,
 		};
 	}

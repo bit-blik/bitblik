@@ -24,13 +24,10 @@ class _DisplayUnit extends StateNotifier<BitcoinDisplayUnit>
 }
 
 void main() {
-  testWidgets('shows Nostr profile button without coordinator info metadata', (
-    tester,
-  ) async {
-    await LocaleSettings.setLocale(AppLocale.en);
-    final pubkey = '01' * 32;
-    final record = CoordinatorRecord(pubkeyHex: pubkey);
+  final pubkey = '01' * 32;
 
+  Future<void> pump(WidgetTester tester, CoordinatorRecord record) async {
+    await LocaleSettings.setLocale(AppLocale.en);
     await tester.pumpWidget(
       TranslationProvider(
         child: ProviderScope(
@@ -47,7 +44,34 @@ void main() {
       ),
     );
     await tester.pump();
+  }
 
+  testWidgets('shows the taker bond only when there is one', (tester) async {
+    CoordinatorRecord asking(double percent) => CoordinatorRecord(
+      pubkeyHex: pubkey,
+      info: CoordinatorInfo.fromJson({
+        'name': 'c',
+        'maker_fee': 0.5,
+        'taker_fee': 0.5,
+        'min_amount_sats': 1000,
+        'max_amount_sats': 250000,
+        'reservation_seconds': 30,
+        'currencies': ['PLN'],
+        'taker_bond_percent': percent,
+      }),
+    );
+    await pump(tester, asking(2.5));
+    expect(find.text('Taker bond'), findsOneWidget);
+    expect(find.text('2.5%'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, asking(0));
+    expect(find.text('Taker bond'), findsNothing);
+  });
+
+  testWidgets('shows Nostr profile button without coordinator info metadata', (
+    tester,
+  ) async {
+    await pump(tester, CoordinatorRecord(pubkeyHex: pubkey));
     final profileButton = find.text('Open Nostr profile');
     await tester.scrollUntilVisible(profileButton, 300);
     expect(profileButton, findsOneWidget);

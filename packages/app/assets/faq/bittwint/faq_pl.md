@@ -62,7 +62,7 @@ Jako Taker Twoją główną ochroną jest to, że Maker już zablokował swojego
 
 #### Co się stanie, jeśli Maker nie potwierdzi mojej płatności {code}, mimo że ją opłaciłem?
 
-To scenariusz konfliktu. Zauważ, że jeśli Maker milczy, oferta zostaje automatycznie potwierdzona na korzyść Takera po upływie limitu czasu. (Zobacz „Spory")
+To scenariusz konfliktu. Jeśli Maker milczy, oferta zostaje automatycznie potwierdzona na korzyść Takera po upływie limitu czasu. Jeśli Taker wpłacił kaucję, płatność sprawdza koordynator, więc zachowaj jej zrzut ekranu. (Zobacz „Spory")
 
 #### Co się stanie, jeśli Taker przyjmie ofertę, ale faktycznie nie opłaci kodu {code}?
 
@@ -111,7 +111,7 @@ Taker wchodzi do transakcji dopiero po tym, jak Maker już zablokował Bitcoina 
 
 Ponieważ Taker musi dostarczyć weryfikowalne dowody w każdym sporze, nie istnieje realna droga do oszukańczego zdobycia Bitcoina. Nieuczciwy Taker zdoła jedynie zmarnować czas — swój, Makera i koordynatora.
 
-> **Uwaga:** w przyszłości planowany jest system kaucji (bond) dla takerów, który doda karę finansową dla takerów marnujących czas koordynatora niepoważnymi sporami lub porzuconymi transakcjami.
+> **Kaucja dla nowych takerów:** koordynator może wymagać niewielkiej zwrotnej kaucji (domyślnie 5%), zanim rezerwacja zacznie obowiązywać. Odzyskasz ją po udanej transakcji. Stracisz ją, jeśli anulujesz, przekroczysz czas lub przegrasz spór. Jeśli Twój kod został odrzucony nie z Twojej winy, możesz w ciągu 24 godzin poprosić koordynatora o sprawdzenie. Nie potrzebują jej takerzy z dobrą historią u tego koordynatora. W ustawieniach możesz włączyć jej automatyczne opłacanie.
 
 #### Co motywuje koordynatora do uczciwego działania?
 

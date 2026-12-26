@@ -107,7 +107,7 @@ void main() {
       final reserved = reservedOfferFromResult(
         listed,
         'taker',
-        (reservedAt: DateTime.utc(2026), offer: null),
+        (reservedAt: DateTime.utc(2026), offer: null, bond: null),
         bank: 'vub',
       );
       expect(reserved.bankId, 'vub');
@@ -123,7 +123,7 @@ void main() {
       final reserved = reservedOfferFromResult(
         listed,
         'taker',
-        (reservedAt: null, offer: remote),
+        (reservedAt: null, offer: remote, bond: null),
         bank: 'vub',
       );
       expect(reserved.bankId, 'vub');

@@ -65,6 +65,8 @@ class ApiServiceNostr {
 
   Future<void> releaseDmInbox() => _nostrService.releaseDmInbox();
 
+  Future<void> refreshDmInbox() => _nostrService.refreshDmInbox();
+
   Future<void> switchNekoIdentity() => _nostrService.switchNekoIdentity();
 
   Stream<Nip17Message> get dmMessages => _nostrService.dmMessages;
@@ -369,6 +371,66 @@ class ApiServiceNostr {
     }
   }
 
+  /// The deposit [paymentHash], or else the latest one on this offer.
+  Future<TakerBondStatus> getTakerBond(
+    String offerId,
+    String coordinatorPubkey, {
+    String? paymentHash,
+  }) => _nostrService.takerBondRequest(
+    kRpcGetTakerBond,
+    offerId,
+    coordinatorPubkey,
+    extraParams: {'payment_hash': ?paymentHash},
+  );
+
+  /// The user's deposits at [coordinatorPubkey] that are not settled yet.
+  Future<List<({TakerBondInfo bond, Offer offer})>> listTakerBonds(
+    String coordinatorPubkey,
+  ) => _nostrService.listTakerBonds(coordinatorPubkey);
+
+  /// Asks the operator to look at a kept deposit again.
+  Future<TakerBondInfo?> requestBondReview(
+    String offerId,
+    String coordinatorPubkey, {
+    required String paymentHash,
+    required String note,
+  }) async => (await _nostrService.takerBondRequest(
+    kRpcRequestBondReview,
+    offerId,
+    coordinatorPubkey,
+    extraParams: {'payment_hash': paymentHash, 'note': note},
+  )).bond;
+
+  /// Gives up on an unpaid deposit. If it was paid after all, the answer
+  /// carries the reserved offer.
+  Future<TakerBondStatus> cancelTakerBond(
+    String offerId,
+    String coordinatorPubkey, {
+    String? paymentHash,
+  }) => _nostrService.takerBondRequest(
+    kRpcCancelTakerBond,
+    offerId,
+    coordinatorPubkey,
+    extraParams: {'payment_hash': ?paymentHash},
+  );
+
+  /// Collects a deposit that a ruling gave back to the taker.
+  Future<TakerBondInfo?> claimTakerBond(
+    String offerId,
+    String coordinatorPubkey,
+    ReceivingPayment payout, {
+    String? paymentHash,
+  }) async =>
+      (await _nostrService.takerBondRequest(
+        kRpcClaimTakerBond,
+        offerId,
+        coordinatorPubkey,
+        extraParams: {
+          ...payout.toWireParams(purpose: 'taker'),
+          'payment_hash': ?paymentHash,
+        },
+      )).bond;
+
   Future<void> submitBlikCode({
     required String offerId,
     required String takerId,
@@ -551,10 +613,16 @@ class ApiServiceNostr {
   Future<void> markBlikInvalid(
     String offerId,
     String makerId,
-    String coordinatorPubKey,
-  ) async {
+    String coordinatorPubKey, {
+    String? note,
+  }) async {
     try {
-      await _nostrService.markBlikInvalid(offerId, makerId, coordinatorPubKey);
+      await _nostrService.markBlikInvalid(
+        offerId,
+        makerId,
+        coordinatorPubKey,
+        note: note,
+      );
     } catch (e) {
       Logger.log.e(() => 'Error calling markBlikInvalid: $e');
       rethrow;

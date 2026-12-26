@@ -9,12 +9,14 @@ import 'package:ndk_core/shared/nips/nip19/nip19.dart';
 
 import '../../i18n/gen/strings.g.dart';
 import '../providers/providers.dart';
+import '../services/taker_bond.dart';
 import '../utils/offer_status_label.dart';
 import 'coordinator_details_screen.dart';
 import '../utils/bitcoin_display.dart';
 import '../utils/category_icons.dart';
 import '../utils/locale_format.dart';
 import '../widgets/premium_info.dart';
+import '../widgets/taker_bond_notices.dart';
 import '../widgets/dispute_conversation_card.dart';
 
 class LocalOfferDetailsScreen extends ConsumerWidget {
@@ -27,7 +29,7 @@ class LocalOfferDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Translations.of(context);
-    final offersAsync = ref.watch(myOffersProvider);
+    final offersAsync = ref.watch(myOffersWithDepositsProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(t.myOffers.details.title)),
@@ -83,7 +85,11 @@ class LocalOfferDetailsScreen extends ConsumerWidget {
   }
 
   Future<void> _refreshOfferDetails(WidgetRef ref) async {
-    final offers = await ref.read(myOffersProvider.future);
+    // The page may be left before this ends, and `ref` with it.
+    final activeOffer = ref.read(activeOfferProvider.notifier);
+    final stored = ref.read(myOffersProvider.future);
+    await ref.read(takerBondsProvider.notifier).check();
+    final offers = await stored;
     Offer? offer;
     for (final candidate in offers) {
       if (candidate.id == offerId) {
@@ -96,7 +102,7 @@ class LocalOfferDetailsScreen extends ConsumerWidget {
     }
 
     try {
-      await ref.read(activeOfferProvider.notifier).refreshOfferDetails(offer);
+      await activeOffer.refreshOfferDetails(offer);
     } catch (_) {
       // Unavailable coordinator status must not erase the local trade.
     }
@@ -240,6 +246,13 @@ class _OfferDetailsBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
+
+        // Deposits this user paid for the offer, newest first
+        for (final deposit in ref.watch(myDepositsProvider).reversed)
+          if (deposit.offer.id == offer.id) ...[
+            DepositResultCard(deposit),
+            const SizedBox(height: 12),
+          ],
 
         // Info card
         Card(

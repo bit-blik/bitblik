@@ -8,9 +8,12 @@ import 'package:ndk_core/shared/logger/logger.dart';
 import 'package:bitblik_core/core.dart';
 import '../../flow/flow_provider.dart' show flowRoute;
 import '../../providers/providers.dart';
-import '../../services/nostr_service.dart' show reservedOfferFromResult;
+import '../../services/nostr_service.dart'
+    show NostrException, reservedOfferFromResult;
 import '../../widgets/critical_code_safety.dart';
 import '../../widgets/progress_indicators.dart'; // Import providers
+import '../../services/taker_bond.dart';
+import '../../widgets/taker_bond_notices.dart';
 
 class TakerInvalidBlikScreen extends ConsumerStatefulWidget {
   final Offer offer;
@@ -84,6 +87,53 @@ class _TakerInvalidBlikScreenState
       if (mounted) setState(() => _isLoading = false);
     }
   }
+
+  /// Keeps the offer to send another code.
+  Future<void> _retry(Offer offer) async {
+    Logger.log.d(
+      () => "[TakerInvalidBlikScreen] Retry selected for offer ${offer.id}",
+    );
+    try {
+      final takerId = await ref.read(publicKeyProvider.future);
+      if (!mounted) return;
+      final apiService = ref.read(apiServiceProvider);
+      // Retry with the same bank: on a multi-bank offer the taker already
+      // picked theirs.
+      final takerBank = offer.isMultiBank ? offer.bankId : null;
+      final reservation = await apiService.reserveOffer(
+        offer.id,
+        takerId!,
+        offer.coordinatorPubkey,
+        bank: takerBank,
+      );
+      if (!mounted) return;
+      if (reservation.reservedAt == null && reservation.offer == null) {
+        _showError(t.taker.invalidBlik.errors.reservationFailed);
+        return;
+      }
+      final updatedOffer = reservedOfferFromResult(
+        offer,
+        takerId,
+        reservation,
+        bank: takerBank,
+      );
+      await ref.read(activeOfferProvider.notifier).setActiveOffer(updatedOffer);
+      if (!mounted) return;
+      context.go(flowRoute, extra: updatedOffer);
+    } catch (e) {
+      // For example: too many invalid codes on this offer.
+      if (mounted) {
+        _showError(e is NostrException ? e.message : e.toString());
+      }
+    }
+  }
+
+  void _showError(String message) => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(message),
+      backgroundColor: Theme.of(context).colorScheme.error,
+    ),
+  );
 
   /// Confirms the user really was charged before opening a dispute.
   Future<bool> _confirmDispute() async {
@@ -181,58 +231,7 @@ class _TakerInvalidBlikScreenState
                         if (!await _confirmNotCharged() || !context.mounted) {
                           return;
                         }
-                        Logger.log.d(
-                          () =>
-                              "[TakerInvalidBlikScreen] Retry selected for offer ${offer.id}",
-                        );
-
-                        final userPublicKey = await ref.read(
-                          publicKeyProvider.future,
-                        );
-                        if (!context.mounted) return;
-
-                        final takerId = userPublicKey;
-                        final apiService = ref.read(apiServiceProvider);
-                        // Retry with the same bank: on a multi-bank offer the
-                        // taker already picked theirs.
-                        final takerBank = offer.isMultiBank
-                            ? offer.bankId
-                            : null;
-                        final reservation = await apiService.reserveOffer(
-                          offer.id,
-                          takerId!,
-                          offer.coordinatorPubkey,
-                          bank: takerBank,
-                        );
-                        if (!context.mounted) return;
-
-                        if (reservation.reservedAt != null ||
-                            reservation.offer != null) {
-                          final Offer updatedOffer = reservedOfferFromResult(
-                            offer,
-                            takerId,
-                            reservation,
-                            bank: takerBank,
-                          );
-
-                          await ref
-                              .read(activeOfferProvider.notifier)
-                              .setActiveOffer(updatedOffer);
-                          if (!context.mounted) return;
-
-                          context.go(flowRoute, extra: updatedOffer);
-                        } else {
-                          // Handle reservation failure
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                t.taker.invalidBlik.errors.reservationFailed,
-                              ),
-                              backgroundColor:
-                                  Theme.of(context).colorScheme.error,
-                            ),
-                          );
-                        }
+                        await _retry(offer);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
@@ -259,6 +258,25 @@ class _TakerInvalidBlikScreenState
                               : () async {
                                 if (!await _confirmNotCharged() ||
                                     !context.mounted) {
+                                  return;
+                                }
+                                final deposit = ref
+                                    .read(takerBondsProvider.notifier)
+                                    .atStake(offer.id);
+                                final choice = await confirmBondLoss(
+                                  context,
+                                  ref,
+                                  offer,
+                                  reviewable: true,
+                                  stayLabel: t.taker.invalidBlik.actions.retry(
+                                    code: ref
+                                        .read(selectedPaymentSystemProvider)
+                                        .localizedCodeLabel,
+                                  ),
+                                );
+                                if (!context.mounted) return;
+                                if (choice == BondLossChoice.stay) {
+                                  if (deposit != null) await _retry(offer);
                                   return;
                                 }
                                 setState(() {
@@ -314,7 +332,9 @@ class _TakerInvalidBlikScreenState
                                       .read(activeOfferProvider.notifier)
                                       .setActiveOffer(null);
                                   if (!context.mounted) return;
-                                  context.go('/');
+                                  context.go(
+                                    locationAfterCancel(choice, deposit),
+                                  );
                                 } catch (e) {
                                   Logger.log.d(
                                     () =>

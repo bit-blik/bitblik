@@ -77,7 +77,7 @@ Taker przystępuje do transakcji dopiero po tym, jak Maker zablokował już Bitc
 
 Ponieważ Taker musi dostarczyć weryfikowalne dowody w każdym sporze, nie ma realnej drogi do oszukańczego zdobycia Bitcoin. Nieuczciwy Taker jedynie marnuje czas—swój własny, Makera i koordynatora.
 
-> **Uwaga:** System kaucji dla Takerów jest planowany do przyszłej implementacji, który doda finansową karę dla Takerów marnujących czas koordynatora błahymi sporami lub porzuconymi transakcjami.
+> **Kaucja dla nowych takerów:** koordynator może wymagać niewielkiej zwrotnej kaucji (domyślnie 5%), zanim rezerwacja zacznie obowiązywać. Odzyskasz ją po udanej transakcji. Stracisz ją, jeśli anulujesz, przekroczysz czas lub przegrasz spór. Jeśli Twój kod został odrzucony nie z Twojej winy, możesz w ciągu 24 godzin poprosić koordynatora o sprawdzenie. Nie potrzebują jej takerzy z dobrą historią u tego koordynatora. W ustawieniach możesz włączyć jej automatyczne opłacanie.
 
 #### Co motywuje koordynatora do uczciwego działania?
 Koordynator musi podać klucz nostr (profil), który użytkownicy mogą tagować i zgłaszać złe doświadczenia z danym koordynatorem. Przed wyborem konkretnego koordynatora sprawdź jego reputację na Nostr. Biorąc pod uwagę odporność na censurę Nostr, każdy może zalać lub zamieścić nieprawidłowe raporty, więc użyj klienta, który używa Web of Trust do określenia reputacji raportów każdego użytkownika. Najlepiej wybierz koordynatora, który ma dobrą reputację w twojej społeczności Bitcoin. Ostatecznie, ty jako użytkownik tego oprogramowania jesteś odpowiedzialny za koordynatora, którego wybierzesz. To nie jest platforma ani usługa i nie bierzemy odpowiedzialności za działania żadnego koordynatora.
