@@ -5,6 +5,7 @@ Before you upgrade:
 - Set `TAKER_BOND_TRUST_TRADES`, `TAKER_BOND_TRUST_MAKERS` and `TAKER_BOND_TRUST_DAYS` to your own values and keep them private. Unless all three are set, every taker needs a bond.
 - The wallet must support hold invoices with a CLTV delta of at least 144 blocks.
 - Stop the old coordinator completely before you start this version. Never run both on the same database.
+- The coordinator now has its own releases. Docker image tags follow its version (`0.14.0`), no longer the app's; tags up to `0.10.1` are app versions.
 
 Offers and takers
 - feat: refundable bond for takers without a good track record, so that scripts can't block offers
