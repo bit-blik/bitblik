@@ -342,7 +342,7 @@ void main() {
       await expectLater(
           rpc(kRpcReserveOffer, offer, 'old-app'),
           throwsA(isA<RpcException>().having((e) => e.message, 'message',
-              'Please update the app. You now need a 5% deposit.')));
+              'Please update the app. You now need a 5% bond.')));
       expect(await status(offer), 'funded');
     });
   });
@@ -405,7 +405,7 @@ void main() {
       expect(await needsBond(taker), isFalse);
     });
 
-    test('not when the operator returns the deposit in a review', () async {
+    test('not when the operator returns the bond in a review', () async {
       await start();
       final taker = const Uuid().v4();
       final offer = await fund();
@@ -444,7 +444,7 @@ void main() {
       return offer;
     }
 
-    test('with a deposit the coordinator decides', () async {
+    test('with a bond the coordinator decides', () async {
       await start(system: 'twint');
       final taker = const Uuid().v4();
       final offer = await reported(taker, deposit: true);
@@ -457,7 +457,7 @@ void main() {
       expect(wallet.paid, isEmpty);
     });
 
-    test('without a deposit the taker is paid', () async {
+    test('without a bond the taker is paid', () async {
       await start(system: 'twint');
       final taker = const Uuid().v4();
       await completeTrades(taker, _trustedTrades);
@@ -467,12 +467,12 @@ void main() {
     });
   });
 
-  group('list of unsettled deposits', () {
+  group('list of unsettled bonds', () {
     Future<List<Map<String, dynamic>>> own(String taker) async =>
         ((await service.flow.bonds.listOwn(taker))['bonds'] as List)
             .cast<Map<String, dynamic>>();
 
-    test('shows a deposit until it is settled, and only to its taker',
+    test('shows a bond until it is settled, and only to its taker',
         () async {
       await start();
       final taker = const Uuid().v4();
@@ -494,7 +494,7 @@ void main() {
       expect(await own(taker), isEmpty);
     });
 
-    test('names a deposit that is owed, without the next taker', () async {
+    test('names a bond that is owed, without the next taker', () async {
       await start();
       final (offer, taker, hash) = await disputed();
       await bondBecomes(hash, TakerBondState.secured);
@@ -533,7 +533,7 @@ void main() {
     });
   });
 
-  test('a flood of unpaid deposits is refused; paid ones do not count',
+  test('a flood of unpaid bonds is refused; paid ones do not count',
       () async {
     await start(system: 'mbway');
     // Away from the unpaid deposits that other tests and runs left behind.
@@ -594,7 +594,7 @@ void main() {
       expect(next['status'], 'reserved');
     });
 
-    test('no deposit is asked for a second one', () async {
+    test('no bond is asked for a second one', () async {
       await start();
       final taker = const Uuid().v4();
       await reserve(await fund(), taker);
@@ -604,7 +604,7 @@ void main() {
       expect(await db.getPendingTakerBonds('blik', taker), isEmpty);
     });
 
-    test('a deposit paid for a second one is returned', () async {
+    test('a bond paid for a second one is returned', () async {
       await start();
       final taker = const Uuid().v4();
       final second = await fund();
@@ -731,7 +731,7 @@ void main() {
               .having((e) => e.code, 'code', kOfferTaken)));
     });
 
-    test('a taker without a deposit also ends the race', () async {
+    test('a taker without a bond also ends the race', () async {
       await start();
       final offer = await fund();
       final losers = [
@@ -749,7 +749,7 @@ void main() {
       }
     });
 
-    test('an offer canceled by its maker cancels the unpaid deposits',
+    test('an offer canceled by its maker cancels the unpaid bonds',
         () async {
       await start();
       final offer = await fund();

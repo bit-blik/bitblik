@@ -179,20 +179,20 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
   }
 
-  testWidgets('the operator sees the case and returns the deposit', (
+  testWidgets('the operator sees the case and returns the bond', (
     tester,
   ) async {
     await pumpQueue(tester);
-    expect(find.text('Deposit reviews (1)'), findsOneWidget);
+    expect(find.text('Bond reviews (1)'), findsOneWidget);
     await tester.tap(find.textContaining('The terminal froze.'));
     await settle(tester);
 
-    expect(find.textContaining('Deposit 1500 sats'), findsOneWidget);
+    expect(find.textContaining('Bond 1500 sats'), findsOneWidget);
     expect(find.textContaining('Offer is now: funded'), findsOneWidget);
     expect(find.textContaining('2 completed trades'), findsOneWidget);
     expect(find.textContaining('Declined by the shop'), findsOneWidget);
 
-    await tester.tap(find.text('Return deposit'));
+    await tester.tap(find.text('Return bond'));
     await settle(tester);
     // Nothing is sent before the confirmation.
     bool decided(NostrRequest c) => c.method == kRpcResolveBondReview;
@@ -200,7 +200,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.text('Return deposit'),
+        matching: find.text('Return bond'),
       ),
     );
     await settle(tester);
@@ -211,11 +211,11 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('the operator changes the deposit with the slider', (
+  testWidgets('the operator changes the bond with the slider', (
     tester,
   ) async {
     await pumpQueue(tester);
-    await tester.tap(find.byTooltip('Taker deposit'));
+    await tester.tap(find.byTooltip('Taker bond'));
     await settle(tester);
     String shown() =>
         tester.widget<Text>(find.byKey(const Key('bond_percent'))).data!;
@@ -231,7 +231,7 @@ void main() {
     await tester.pump();
     final raised = shown();
     expect(raised, isNot('5%'));
-    expect(find.textContaining('confirm every deposit'), findsOneWidget);
+    expect(find.textContaining('confirm every bond'), findsOneWidget);
     expect(changes(), isEmpty);
 
     await tester.tap(find.text('Save'));
@@ -250,17 +250,17 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('an old coordinator has no deposit to change', (tester) async {
+  testWidgets('an old coordinator has no bond to change', (tester) async {
     session.rpc.oldCoordinator = true;
     await pumpQueue(tester);
-    await tester.tap(find.byTooltip('Taker deposit'));
+    await tester.tap(find.byTooltip('Taker bond'));
     await settle(tester);
     expect(find.byType(Slider), findsNothing);
     expect(find.textContaining('Update it first'), findsOneWidget);
     await close(tester);
   });
 
-  testWidgets('no fault can be ruled without a deposit', (tester) async {
+  testWidgets('no fault can be ruled without a bond', (tester) async {
     session.rpc.withDispute = true;
     await pumpQueue(tester);
     await tester.tap(find.textContaining('offer-2').first);
@@ -291,12 +291,12 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a coordinator from before deposits shows no error', (
+  testWidgets('a coordinator from before bonds shows no error', (
     tester,
   ) async {
     session.rpc.oldCoordinator = true;
     await pumpQueue(tester);
-    expect(find.textContaining('Deposit reviews'), findsNothing);
+    expect(find.textContaining('Bond reviews'), findsNothing);
     await close(tester);
   });
 }

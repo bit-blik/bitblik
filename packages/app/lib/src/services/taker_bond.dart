@@ -39,7 +39,7 @@ FundingInvoice validateTakerBond({
   final limit = maxTakerBondSats(offer, advertisedPercent);
   if (bond.amountSats <= 0 || bond.amountSats > limit) {
     throw FormatException(
-      'The coordinator asked for a deposit of ${bond.amountSats} sats; '
+      'The coordinator asked for a bond of ${bond.amountSats} sats; '
       'at most $limit sats was expected.',
     );
   }
@@ -219,7 +219,7 @@ class TakerBondsNotifier extends StateNotifier<List<TakerBondEntry>> {
       ];
       if (mounted) state = entries;
     } catch (e) {
-      Logger.log.e(() => '[TakerBond] could not load deposits: $e');
+      Logger.log.e(() => '[TakerBond] could not load bonds: $e');
     }
   }
 
@@ -335,7 +335,7 @@ class TakerBondsNotifier extends StateNotifier<List<TakerBondEntry>> {
               }
               _restored.add((me, pubkey));
             } catch (e) {
-              Logger.log.w(() => '[TakerBond] no deposits from $pubkey: $e');
+              Logger.log.w(() => '[TakerBond] no bonds from $pubkey: $e');
             }
           }(),
     ]);

@@ -1064,7 +1064,7 @@ class NostrService {
     return _handleResponse(response, (result) {
       if (result['bond_required'] == true) {
         final bond = TakerBondInfo.tryParse(result['taker_bond']);
-        if (bond == null) throw NostrException('Invalid deposit request');
+        if (bond == null) throw NostrException('Invalid bond request');
         return (reservedAt: null, offer: null, bond: bond);
       }
       // Generic (yaml-driven) coordinators answer with the full offer json —

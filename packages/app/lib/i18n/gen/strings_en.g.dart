@@ -683,11 +683,11 @@ class Translations$takerBond$en {
 
 	// Translations
 
-	/// en: 'Deposit required'
-	String get title => 'Deposit required';
+	/// en: 'Bond required'
+	String get title => 'Bond required';
 
-	/// en: 'Lock a small deposit to reserve this offer. With a good track record on this coordinator, you will no longer need one.'
-	String get why => 'Lock a small deposit to reserve this offer. With a good track record on this coordinator, you will no longer need one.';
+	/// en: 'Lock a small bond (a refundable security deposit) to reserve this offer. With a good track record on this coordinator, you will no longer need one.'
+	String get why => 'Lock a small bond (a refundable security deposit) to reserve this offer. With a good track record on this coordinator, you will no longer need one.';
 
 	/// en: 'You get it back after a successful trade.'
 	String get returned => 'You get it back after a successful trade.';
@@ -695,8 +695,8 @@ class Translations$takerBond$en {
 	/// en: 'You lose it if you cancel, run out of time or lose a dispute.'
 	String get lost => 'You lose it if you cancel, run out of time or lose a dispute.';
 
-	/// en: 'The offer is reserved, and its time limit starts, as soon as the deposit arrives. Have your banking app ready.'
-	String get ready => 'The offer is reserved, and its time limit starts, as soon as the deposit arrives. Have your banking app ready.';
+	/// en: 'The offer is reserved, and its time limit starts, as soon as the bond arrives. Have your banking app ready.'
+	String get ready => 'The offer is reserved, and its time limit starts, as soon as the bond arrives. Have your banking app ready.';
 
 	/// en: 'Pay with ${wallet}'
 	String payWith({required Object wallet}) => 'Pay with ${wallet}';
@@ -704,14 +704,14 @@ class Translations$takerBond$en {
 	/// en: 'Paying…'
 	String get paying => 'Paying…';
 
-	/// en: 'Pay deposits automatically'
-	String get autoPay => 'Pay deposits automatically';
+	/// en: 'Pay bonds automatically'
+	String get autoPay => 'Pay bonds automatically';
 
-	/// en: 'Waiting for the deposit, ${time} left'
-	String waiting({required Object time}) => 'Waiting for the deposit, ${time} left';
+	/// en: 'Waiting for the bond, ${time} left'
+	String waiting({required Object time}) => 'Waiting for the bond, ${time} left';
 
-	/// en: 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the deposit is returned to you.'
-	String get ended => 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the deposit is returned to you.';
+	/// en: 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the bond is returned to you.'
+	String get ended => 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the bond is returned to you.';
 
 	/// en: 'Someone else was faster'
 	String get takenTitle => 'Someone else was faster';
@@ -722,8 +722,8 @@ class Translations$takerBond$en {
 	/// en: 'Time is up'
 	String get timeUpTitle => 'Time is up';
 
-	/// en: 'The deposit did not arrive in time, so the offer was not reserved.'
-	String get timeUpBody => 'The deposit did not arrive in time, so the offer was not reserved.';
+	/// en: 'The bond did not arrive in time, so the offer was not reserved.'
+	String get timeUpBody => 'The bond did not arrive in time, so the offer was not reserved.';
 
 	/// en: 'Offer closed'
 	String get closedTitle => 'Offer closed';
@@ -731,11 +731,11 @@ class Translations$takerBond$en {
 	/// en: 'This offer is no longer available.'
 	String get closedBody => 'This offer is no longer available.';
 
-	/// en: 'Your deposit request was canceled. If you already paid, the sats go back to your wallet automatically.'
-	String get ifPaid => 'Your deposit request was canceled. If you already paid, the sats go back to your wallet automatically.';
+	/// en: 'Your bond request was canceled. If you already paid, the sats go back to your wallet automatically.'
+	String get ifPaid => 'Your bond request was canceled. If you already paid, the sats go back to your wallet automatically.';
 
-	/// en: 'Want to be faster next time? Let the app pay deposits automatically from a connected wallet.'
-	String get fasterHint => 'Want to be faster next time? Let the app pay deposits automatically from a connected wallet.';
+	/// en: 'Want to be faster next time? Let the app pay bonds automatically from a connected wallet.'
+	String get fasterHint => 'Want to be faster next time? Let the app pay bonds automatically from a connected wallet.';
 
 	/// en: 'Set up automatic payment'
 	String get fasterSetUp => 'Set up automatic payment';
@@ -751,14 +751,14 @@ class Translations$takerBond$en {
 	/// en: 'The payment did not go through: ${details}'
 	String paymentFailed({required Object details}) => 'The payment did not go through: ${details}';
 
-	/// en: 'Taker deposit'
-	String get settingsTitle => 'Taker deposit';
+	/// en: 'Taker bond'
+	String get settingsTitle => 'Taker bond';
 
-	/// en: 'Coordinators can ask takers for a refundable deposit before an offer is reserved.'
-	String get settingsIntro => 'Coordinators can ask takers for a refundable deposit before an offer is reserved.';
+	/// en: 'Coordinators can ask takers for a bond, a refundable security deposit, before an offer is reserved.'
+	String get settingsIntro => 'Coordinators can ask takers for a bond, a refundable security deposit, before an offer is reserved.';
 
-	/// en: 'Reserving an offer pays the deposit right away, without asking. Deposits above ${percent}% of the offer always ask.'
-	String autoPayDescription({required Object percent}) => 'Reserving an offer pays the deposit right away, without asking. Deposits above ${percent}% of the offer always ask.';
+	/// en: 'Reserving an offer pays the bond right away, without asking. Bonds above ${percent}% of the offer always ask.'
+	String autoPayDescription({required Object percent}) => 'Reserving an offer pays the bond right away, without asking. Bonds above ${percent}% of the offer always ask.';
 
 	/// en: 'Pay from'
 	String get payFrom => 'Pay from';
@@ -769,11 +769,11 @@ class Translations$takerBond$en {
 	/// en: 'You will lose ${amount}'
 	String loseTitle({required Object amount}) => 'You will lose ${amount}';
 
-	/// en: 'If you leave this offer now, the coordinator keeps your deposit.'
-	String get loseBody => 'If you leave this offer now, the coordinator keeps your deposit.';
+	/// en: 'If you leave this offer now, the coordinator keeps your bond.'
+	String get loseBody => 'If you leave this offer now, the coordinator keeps your bond.';
 
-	/// en: 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the deposit back.'
-	String get loseReview => 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the deposit back.';
+	/// en: 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the bond back.'
+	String get loseReview => 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the bond back.';
 
 	/// en: 'Keep the offer'
 	String get stay => 'Keep the offer';
@@ -781,23 +781,23 @@ class Translations$takerBond$en {
 	/// en: 'Cancel and ask for a review'
 	String get cancelAndReview => 'Cancel and ask for a review';
 
-	/// en: 'Cancel and lose the deposit'
-	String get cancelAndLose => 'Cancel and lose the deposit';
+	/// en: 'Cancel and lose the bond'
+	String get cancelAndLose => 'Cancel and lose the bond';
 
-	/// en: 'Your deposit of ${amount} was kept. Ask for a review'
-	String noticeKept({required Object amount}) => 'Your deposit of ${amount} was kept. Ask for a review';
+	/// en: 'Your bond of ${amount} was kept. Ask for a review'
+	String noticeKept({required Object amount}) => 'Your bond of ${amount} was kept. Ask for a review';
 
-	/// en: 'Your deposit of ${amount} is being reviewed'
-	String noticeInReview({required Object amount}) => 'Your deposit of ${amount} is being reviewed';
+	/// en: 'Your bond of ${amount} is being reviewed'
+	String noticeInReview({required Object amount}) => 'Your bond of ${amount} is being reviewed';
 
-	/// en: 'Your deposit of ${amount} is being returned'
-	String noticeReturning({required Object amount}) => 'Your deposit of ${amount} is being returned';
+	/// en: 'Your bond of ${amount} is being returned'
+	String noticeReturning({required Object amount}) => 'Your bond of ${amount} is being returned';
 
-	/// en: 'Deposit review'
-	String get reviewTitle => 'Deposit review';
+	/// en: 'Bond review'
+	String get reviewTitle => 'Bond review';
 
-	/// en: 'Explain what happened. The coordinator reads it and decides whether to return your deposit. You can ask only once. After sending, you can add screenshots.'
-	String get reviewIntro => 'Explain what happened. The coordinator reads it and decides whether to return your deposit. You can ask only once. After sending, you can add screenshots.';
+	/// en: 'Explain what happened. The coordinator reads it and decides whether to return your bond. You can ask only once. After sending, you can add screenshots.'
+	String get reviewIntro => 'Explain what happened. The coordinator reads it and decides whether to return your bond. You can ask only once. After sending, you can add screenshots.';
 
 	/// en: 'What happened?'
 	String get reviewHint => 'What happened?';
@@ -805,14 +805,14 @@ class Translations$takerBond$en {
 	/// en: 'Send'
 	String get reviewSend => 'Send';
 
-	/// en: 'The coordinator decides by ${date}. If not, the deposit stays kept. Add a screenshot of the code or the error below, and check here for questions.'
-	String reviewWaiting({required Object date}) => 'The coordinator decides by ${date}. If not, the deposit stays kept. Add a screenshot of the code or the error below, and check here for questions.';
+	/// en: 'The coordinator decides by ${date}. If not, the bond stays kept. Add a screenshot of the code or the error below, and check here for questions.'
+	String reviewWaiting({required Object date}) => 'The coordinator decides by ${date}. If not, the bond stays kept. Add a screenshot of the code or the error below, and check here for questions.';
 
-	/// en: 'The coordinator returns your deposit. The app collects it into your wallet; keep it installed until then.'
-	String get reviewReturned => 'The coordinator returns your deposit. The app collects it into your wallet; keep it installed until then.';
+	/// en: 'The coordinator returns your bond. The app collects it into your wallet; keep it installed until then.'
+	String get reviewReturned => 'The coordinator returns your bond. The app collects it into your wallet; keep it installed until then.';
 
-	/// en: 'Nothing more to do here. This deposit is settled.'
-	String get reviewOver => 'Nothing more to do here. This deposit is settled.';
+	/// en: 'Nothing more to do here. This bond is settled.'
+	String get reviewOver => 'Nothing more to do here. This bond is settled.';
 
 	/// en: 'The code did not work?'
 	String get makerNoteTitle => 'The code did not work?';
@@ -820,23 +820,23 @@ class Translations$takerBond$en {
 	/// en: 'What happened? (optional)'
 	String get makerNoteHint => 'What happened? (optional)';
 
-	/// en: 'Only the coordinator sees this. It helps if the taker asks for their deposit back.'
-	String get makerNoteHelp => 'Only the coordinator sees this. It helps if the taker asks for their deposit back.';
+	/// en: 'Only the coordinator sees this. It helps if the taker asks for their bond back.'
+	String get makerNoteHelp => 'Only the coordinator sees this. It helps if the taker asks for their bond back.';
 
 	/// en: 'Yes, it is invalid'
 	String get makerNoteConfirm => 'Yes, it is invalid';
 
-	/// en: 'Faster next time: tapping reserve pays the deposit at once. It comes back to this wallet after a successful trade.'
-	String get autoPayHint => 'Faster next time: tapping reserve pays the deposit at once. It comes back to this wallet after a successful trade.';
+	/// en: 'Faster next time: tapping reserve pays the bond at once. It comes back to this wallet after a successful trade.'
+	String get autoPayHint => 'Faster next time: tapping reserve pays the bond at once. It comes back to this wallet after a successful trade.';
 
 	/// en: 'Faster next time'
 	String get tipTitle => 'Faster next time';
 
-	/// en: 'Connect a wallet that can pay, and the app pays the deposit for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.'
-	String get tipConnect => 'Connect a wallet that can pay, and the app pays the deposit for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.';
+	/// en: 'Connect a wallet that can pay, and the app pays the bond for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.'
+	String get tipConnect => 'Connect a wallet that can pay, and the app pays the bond for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.';
 
-	/// en: 'Set it up now (closes this deposit)'
-	String get tipSetUp => 'Set it up now (closes this deposit)';
+	/// en: 'Set it up now (closes this bond)'
+	String get tipSetUp => 'Set it up now (closes this bond)';
 }
 
 // Path: common.buttons
@@ -3887,8 +3887,8 @@ class Translations$takerBond$result$en {
 
 	// Translations
 
-	/// en: 'Deposit'
-	String get title => 'Deposit';
+	/// en: 'Bond'
+	String get title => 'Bond';
 
 	/// en: 'held'
 	String get held => 'held';
@@ -7225,26 +7225,26 @@ extension on Translations {
 			'altstore.step2Button' => ({required Object app}) => 'Install ${app}',
 			'altstore.step2Fallback' => 'Still not working? Paste the source into AltStore',
 			'altstore.approvalNotice' => ({required Object app, required Object paymentSystem}) => '${app} is waiting for Apple iOS approval. Meanwhile, install BitBlik: same codebase supports ${paymentSystem}. Change country/payment system in Settings.',
-			'takerBond.title' => 'Deposit required',
-			'takerBond.why' => 'Lock a small deposit to reserve this offer. With a good track record on this coordinator, you will no longer need one.',
+			'takerBond.title' => 'Bond required',
+			'takerBond.why' => 'Lock a small bond (a refundable security deposit) to reserve this offer. With a good track record on this coordinator, you will no longer need one.',
 			'takerBond.returned' => 'You get it back after a successful trade.',
 			'takerBond.lost' => 'You lose it if you cancel, run out of time or lose a dispute.',
-			'takerBond.ready' => 'The offer is reserved, and its time limit starts, as soon as the deposit arrives. Have your banking app ready.',
+			'takerBond.ready' => 'The offer is reserved, and its time limit starts, as soon as the bond arrives. Have your banking app ready.',
 			'takerBond.payWith' => ({required Object wallet}) => 'Pay with ${wallet}',
 			'takerBond.paying' => 'Paying…',
-			'takerBond.autoPay' => 'Pay deposits automatically',
-			'takerBond.waiting' => ({required Object time}) => 'Waiting for the deposit, ${time} left',
-			'takerBond.ended' => 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the deposit is returned to you.',
+			'takerBond.autoPay' => 'Pay bonds automatically',
+			'takerBond.waiting' => ({required Object time}) => 'Waiting for the bond, ${time} left',
+			'takerBond.ended' => 'This offer is no longer available: the time ran out or someone else was faster. If you paid, the bond is returned to you.',
 			'takerBond.takenTitle' => 'Someone else was faster',
 			'takerBond.takenBody' => 'Another taker reserved this offer before you.',
 			'takerBond.timeUpTitle' => 'Time is up',
-			'takerBond.timeUpBody' => 'The deposit did not arrive in time, so the offer was not reserved.',
+			'takerBond.timeUpBody' => 'The bond did not arrive in time, so the offer was not reserved.',
 			'takerBond.closedTitle' => 'Offer closed',
 			'takerBond.closedBody' => 'This offer is no longer available.',
-			'takerBond.ifPaid' => 'Your deposit request was canceled. If you already paid, the sats go back to your wallet automatically.',
-			'takerBond.fasterHint' => 'Want to be faster next time? Let the app pay deposits automatically from a connected wallet.',
+			'takerBond.ifPaid' => 'Your bond request was canceled. If you already paid, the sats go back to your wallet automatically.',
+			'takerBond.fasterHint' => 'Want to be faster next time? Let the app pay bonds automatically from a connected wallet.',
 			'takerBond.fasterSetUp' => 'Set up automatic payment',
-			'takerBond.result.title' => 'Deposit',
+			'takerBond.result.title' => 'Bond',
 			'takerBond.result.held' => 'held',
 			'takerBond.result.heldInfo' => 'You get it back after a successful trade.',
 			'takerBond.result.returning' => 'being returned',
@@ -7263,35 +7263,35 @@ extension on Translations {
 			'takerBond.back' => 'Back to offers',
 			'takerBond.noWallet' => 'No wallet that can pay is connected. Connect one, or pay from another app.',
 			'takerBond.paymentFailed' => ({required Object details}) => 'The payment did not go through: ${details}',
-			'takerBond.settingsTitle' => 'Taker deposit',
-			'takerBond.settingsIntro' => 'Coordinators can ask takers for a refundable deposit before an offer is reserved.',
-			'takerBond.autoPayDescription' => ({required Object percent}) => 'Reserving an offer pays the deposit right away, without asking. Deposits above ${percent}% of the offer always ask.',
+			'takerBond.settingsTitle' => 'Taker bond',
+			'takerBond.settingsIntro' => 'Coordinators can ask takers for a bond, a refundable security deposit, before an offer is reserved.',
+			'takerBond.autoPayDescription' => ({required Object percent}) => 'Reserving an offer pays the bond right away, without asking. Bonds above ${percent}% of the offer always ask.',
 			'takerBond.payFrom' => 'Pay from',
 			'takerBond.defaultWallet' => 'Default spending wallet',
 			'takerBond.loseTitle' => ({required Object amount}) => 'You will lose ${amount}',
-			'takerBond.loseBody' => 'If you leave this offer now, the coordinator keeps your deposit.',
-			'takerBond.loseReview' => 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the deposit back.',
+			'takerBond.loseBody' => 'If you leave this offer now, the coordinator keeps your bond.',
+			'takerBond.loseReview' => 'If the code failed through no fault of yours, you can cancel and ask the coordinator to look at it. A person then decides whether you get the bond back.',
 			'takerBond.stay' => 'Keep the offer',
 			'takerBond.cancelAndReview' => 'Cancel and ask for a review',
-			'takerBond.cancelAndLose' => 'Cancel and lose the deposit',
-			'takerBond.noticeKept' => ({required Object amount}) => 'Your deposit of ${amount} was kept. Ask for a review',
-			'takerBond.noticeInReview' => ({required Object amount}) => 'Your deposit of ${amount} is being reviewed',
-			'takerBond.noticeReturning' => ({required Object amount}) => 'Your deposit of ${amount} is being returned',
-			'takerBond.reviewTitle' => 'Deposit review',
-			'takerBond.reviewIntro' => 'Explain what happened. The coordinator reads it and decides whether to return your deposit. You can ask only once. After sending, you can add screenshots.',
+			'takerBond.cancelAndLose' => 'Cancel and lose the bond',
+			'takerBond.noticeKept' => ({required Object amount}) => 'Your bond of ${amount} was kept. Ask for a review',
+			'takerBond.noticeInReview' => ({required Object amount}) => 'Your bond of ${amount} is being reviewed',
+			'takerBond.noticeReturning' => ({required Object amount}) => 'Your bond of ${amount} is being returned',
+			'takerBond.reviewTitle' => 'Bond review',
+			'takerBond.reviewIntro' => 'Explain what happened. The coordinator reads it and decides whether to return your bond. You can ask only once. After sending, you can add screenshots.',
 			'takerBond.reviewHint' => 'What happened?',
 			'takerBond.reviewSend' => 'Send',
-			'takerBond.reviewWaiting' => ({required Object date}) => 'The coordinator decides by ${date}. If not, the deposit stays kept. Add a screenshot of the code or the error below, and check here for questions.',
-			'takerBond.reviewReturned' => 'The coordinator returns your deposit. The app collects it into your wallet; keep it installed until then.',
-			'takerBond.reviewOver' => 'Nothing more to do here. This deposit is settled.',
+			'takerBond.reviewWaiting' => ({required Object date}) => 'The coordinator decides by ${date}. If not, the bond stays kept. Add a screenshot of the code or the error below, and check here for questions.',
+			'takerBond.reviewReturned' => 'The coordinator returns your bond. The app collects it into your wallet; keep it installed until then.',
+			'takerBond.reviewOver' => 'Nothing more to do here. This bond is settled.',
 			'takerBond.makerNoteTitle' => 'The code did not work?',
 			'takerBond.makerNoteHint' => 'What happened? (optional)',
-			'takerBond.makerNoteHelp' => 'Only the coordinator sees this. It helps if the taker asks for their deposit back.',
+			'takerBond.makerNoteHelp' => 'Only the coordinator sees this. It helps if the taker asks for their bond back.',
 			'takerBond.makerNoteConfirm' => 'Yes, it is invalid',
-			'takerBond.autoPayHint' => 'Faster next time: tapping reserve pays the deposit at once. It comes back to this wallet after a successful trade.',
+			'takerBond.autoPayHint' => 'Faster next time: tapping reserve pays the bond at once. It comes back to this wallet after a successful trade.',
 			'takerBond.tipTitle' => 'Faster next time',
-			'takerBond.tipConnect' => 'Connect a wallet that can pay, and the app pays the deposit for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.',
-			'takerBond.tipSetUp' => 'Set it up now (closes this deposit)',
+			'takerBond.tipConnect' => 'Connect a wallet that can pay, and the app pays the bond for you as soon as you tap reserve. No codes to scan, and less risk that someone else is faster.',
+			'takerBond.tipSetUp' => 'Set it up now (closes this bond)',
 			_ => null,
 		};
 	}

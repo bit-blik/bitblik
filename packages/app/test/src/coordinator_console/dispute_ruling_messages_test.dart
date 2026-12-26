@@ -80,7 +80,7 @@ void main() {
     );
   });
 
-  test('no-fault ruling tells the taker about the deposit', () {
+  test('no-fault ruling tells the taker about the bond', () {
     final withBond = CoordinatorDisputeCase(
       offer: offer,
       stateHistory: const [],
@@ -104,19 +104,19 @@ void main() {
     );
     expect(messages.maker, contains('refund of 30011 sats'));
     expect(messages.taker, contains('nobody was at fault'));
-    expect(messages.taker, contains('deposit of 1500 sats is returned'));
+    expect(messages.taker, contains('bond of 1500 sats is returned'));
 
     expect(
       rulingChatMessages(withBond, makerWins: true).taker,
-      contains('deposit of 1500 sats stays with the coordinator'),
+      contains('bond of 1500 sats stays with the coordinator'),
     );
     final won = rulingChatMessages(withBond, makerWins: false);
-    expect(won.taker, contains('deposit of 1500 sats is returned'));
+    expect(won.taker, contains('bond of 1500 sats is returned'));
     // The deposit is between the taker and the coordinator.
-    expect(won.maker, isNot(contains('deposit')));
+    expect(won.maker, isNot(contains('bond')));
     expect(
       rulingChatMessages(dispute, makerWins: true).taker,
-      isNot(contains('deposit')),
+      isNot(contains('bond')),
     );
 
     final withoutBond = rulingChatMessages(
@@ -125,6 +125,6 @@ void main() {
       noFault: true,
     );
     expect(withoutBond.taker, contains('nobody was at fault'));
-    expect(withoutBond.taker, isNot(contains('deposit')));
+    expect(withoutBond.taker, isNot(contains('bond')));
   });
 }

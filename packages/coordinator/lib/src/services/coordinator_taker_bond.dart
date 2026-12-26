@@ -208,7 +208,7 @@ class TakerBonds {
       final percent =
           _c.takerBondPercent.toString().replaceFirst(RegExp(r'\.0$'), '');
       throw RpcException('UPDATE_APP',
-          'Please update the app. You now need a $percent% deposit.');
+          'Please update the app. You now need a $percent% bond.');
     }
     final backend = _c._paymentBackend;
     if (backend == null) throw Exception('No payment backend available.');
@@ -262,15 +262,15 @@ class TakerBonds {
     if (!await _c._dbService.createTakerBond(bond,
         maxUnpaid: maxInvoicesPerMinute,
         unpaidSince: bond.expiresAt.subtract(const Duration(minutes: 1)))) {
-      AppLogger.warning('Refused a deposit invoice: more than '
+      AppLogger.warning('Refused a bond invoice: more than '
           '$maxInvoicesPerMinute unpaid ones in a minute.');
       throw const RpcException('TOO_MANY_DEPOSITS',
-          'Too many deposits are being requested right now. Try again soon.');
+          'Too many bonds are being requested right now. Try again soon.');
     }
     try {
       final created = await backend.createHoldInvoice(
         amountSats: bond.amountSats,
-        memo: '${_c._coordinatorName} - taker deposit for offer ${offer.id}. '
+        memo: '${_c._coordinatorName} - taker bond for offer ${offer.id}. '
             'Returned after a successful trade; lost if you cancel, run out '
             'of time or lose a dispute.',
         paymentHashHex: hash,
@@ -473,19 +473,19 @@ class TakerBonds {
     }
     final hash = _cleanParam(params['payment_hash']);
     var bond = await _forTaker(offerId, taker, hash: hash);
-    if (bond == null) throw Exception('No deposit found for this offer.');
+    if (bond == null) throw Exception('No bond found for this offer.');
     if (bond.state == TakerBondState.inReview) {
       return {'taker_bond': await _takerJson(bond)};
     }
     if (await _reviewUntil(bond) == null) {
       throw const RpcException('REVIEW_NOT_POSSIBLE',
-          'This deposit cannot be reviewed, or the time to ask is over.');
+          'This bond cannot be reviewed, or the time to ask is over.');
     }
     // Collect it first, so that it cannot expire during the review.
     if (bond.state == TakerBondState.forfeiting) await _drive(bond.paymentHash);
     if (!await _c._dbService.openTakerBondReview(bond.paymentHash, note)) {
       throw const RpcException(
-          'TRY_AGAIN', 'The deposit is still being processed. Try again.');
+          'TRY_AGAIN', 'The bond is still being processed. Try again.');
     }
     AppLogger.info('Taker asked for a review of bond ${bond.paymentHash}.',
         offerId: offerId);
@@ -637,7 +637,7 @@ class TakerBonds {
     if (bond == null ||
         bond.state != TakerBondState.refundDue &&
             bond.state != TakerBondState.refunding) {
-      throw Exception('No deposit to claim for this offer.');
+      throw Exception('No bond to claim for this offer.');
     }
     if (bond.state == TakerBondState.refundDue) {
       final offer = await _c._dbService.getOfferById(offerId);

@@ -22,7 +22,7 @@ class _BondReviewQueue extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Text(
-          'Deposit reviews could not be loaded: $error',
+          'Bond reviews could not be loaded: $error',
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       );
@@ -33,7 +33,7 @@ class _BondReviewQueue extends StatelessWidget {
       builder: (context, _) => ExpansionTile(
         initiallyExpanded: true,
         leading: const Icon(Icons.savings_outlined, color: Colors.orange),
-        title: Text('Deposit reviews ($total)'),
+        title: Text('Bond reviews ($total)'),
         subtitle: total > reviews.length
             ? Text('Showing the ${reviews.length} oldest')
             : null,
@@ -111,7 +111,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(returnBond ? 'Return the deposit?' : 'Keep the deposit?'),
+        title: Text(returnBond ? 'Return the bond?' : 'Keep the bond?'),
         content: Text(
           returnBond
               ? 'The taker gets $sats sats back. '
@@ -126,7 +126,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(returnBond ? 'Return deposit' : 'Keep deposit'),
+            child: Text(returnBond ? 'Return bond' : 'Keep bond'),
           ),
         ],
       ),
@@ -163,7 +163,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
     final record = review.record;
     int count(String key) => record[key] ?? 0;
     return Scaffold(
-      appBar: AppBar(title: Text('Deposit review ${offer.id}')),
+      appBar: AppBar(title: Text('Bond review ${offer.id}')),
       body: SafeArea(
         top: false,
         child: Column(
@@ -179,7 +179,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Deposit ${review.bond.amountSats} sats · offer '
+                      'Bond ${review.bond.amountSats} sats · offer '
                       '${offer.amountSats} sats · ${offer.fiatAmount} '
                       '${offer.fiatCurrency}',
                       style: Theme.of(context).textTheme.titleMedium,
@@ -189,7 +189,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
                       'not affect it.',
                     ),
                     Text(
-                      'Without a ruling the deposit stays kept on '
+                      'Without a ruling the bond stays kept on '
                       '${_reviewDate(review.bond.reviewEndsAt)}.',
                     ),
                     const SizedBox(height: 8),
@@ -201,7 +201,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'This taker here: ${count('completed_trades')} completed '
-                      'trades · ${count('deposits')} deposits, '
+                      'trades · ${count('deposits')} bonds, '
                       '${count('deposits_kept')} kept · '
                       '${count('reviews')} reviews, '
                       '${count('reviews_returned')} returned',
@@ -251,7 +251,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
                         ? null
                         : () => decide(returnBond: false),
                     icon: const Icon(Icons.block),
-                    label: const Text('Keep deposit'),
+                    label: const Text('Keep bond'),
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -259,7 +259,7 @@ class _BondReviewScreenState extends State<_BondReviewScreen> {
                   child: FilledButton.icon(
                     onPressed: deciding ? null : () => decide(returnBond: true),
                     icon: const Icon(Icons.undo),
-                    label: const Text('Return deposit'),
+                    label: const Text('Return bond'),
                   ),
                 ),
               ],

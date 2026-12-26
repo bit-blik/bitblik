@@ -243,7 +243,7 @@ void main() {
           network: 'mainnet',
         );
 
-    test('accepts the advertised deposit', () {
+    test('accepts the advertised bond', () {
       final bond = _bond();
       expect(check(bond).invoice, bond.invoice!.toLowerCase());
       expect(() => check(_bond(), percent: 0), returnsNormally);
@@ -337,7 +337,7 @@ void main() {
 
   Offer? offerOf(Object? result) => (result as ReserveOfferResult?)?.offer;
 
-  testWidgets('no deposit asked: reserves without a screen', (tester) async {
+  testWidgets('no bond asked: reserves without a screen', (tester) async {
     api.demanded = null;
     final taken = await take(tester);
     expect(find.byType(TakerBondScreen), findsNothing);
@@ -358,7 +358,7 @@ void main() {
     expect(find.byType(TakerBondScreen), findsNothing);
   });
 
-  testWidgets('without a wallet, tells how to pay deposits automatically', (
+  testWidgets('without a wallet, tells how to pay bonds automatically', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 2000);
@@ -474,7 +474,7 @@ void main() {
     (kBondNotPaidInTime, texts.timeUpTitle, texts.timeUpBody, false),
     (kOfferClosed, texts.closedTitle, texts.closedBody, false),
   ]) {
-    testWidgets('explains the end of a deposit: $reason', (tester) async {
+    testWidgets('explains the end of a bond: $reason', (tester) async {
       await take(tester);
       api.status = (
         bond: _bond(state: 'releasing', reason: reason),
@@ -548,7 +548,7 @@ void main() {
     expect(find.byType(TakerBondScreen), findsOneWidget);
   });
 
-  testWidgets('an excessive deposit is refused before any payment', (
+  testWidgets('an excessive bond is refused before any payment', (
     tester,
   ) async {
     api.demanded = _bond(sats: 3000);
@@ -557,7 +557,7 @@ void main() {
     expect(find.byType(TakerBondScreen), findsNothing);
   });
 
-  testWidgets('a deposit that was just raised is accepted, but not paid '
+  testWidgets('a bond that was just raised is accepted, but not paid '
       'automatically', (tester) async {
     SharedPreferences.setMockInitialValues({'taker_bond_auto_pay': true});
     final sent = <String>[];
@@ -625,7 +625,7 @@ void main() {
     return result;
   }
 
-  test('a deposit that a ruling gave back is claimed once', () async {
+  test('a bond that a ruling gave back is claimed once', () async {
     final refs = container();
     final bonds = refs.read(takerBondsProvider.notifier);
     await bonds.remember(_offer, 'taker', _bond());
@@ -641,7 +641,7 @@ void main() {
     expect(refs.read(takerBondsProvider).single.bond!.state, 'refunded');
   });
 
-  test('a reinstalled app finds and collects a deposit it is owed', () async {
+  test('a reinstalled app finds and collects a bond it is owed', () async {
     final owed = _bond(state: 'refundDue');
     api.stored = [(bond: owed, offer: _offer)];
     api.status = (bond: owed, offer: null);
@@ -655,7 +655,7 @@ void main() {
     expect(api.listed, 1, reason: 'asked once per start');
   });
 
-  test('another identity cannot ask about a deposit', () async {
+  test('another identity cannot ask about a bond', () async {
     final refs = container();
     final bonds = refs.read(takerBondsProvider.notifier);
     await bonds.remember(_offer, 'other identity', _bond());
@@ -665,7 +665,7 @@ void main() {
     expect(refs.read(takerBondsProvider), hasLength(1));
   });
 
-  test('a deposit survives a restart, and a kept one stays known', () async {
+  test('a bond survives a restart, and a kept one stays known', () async {
     await container()
         .read(takerBondsProvider.notifier)
         .remember(_offer, 'taker', _bond());
@@ -707,7 +707,7 @@ void main() {
     expect(kept.held, isTrue);
   });
 
-  test('a deposit that never reserved the offer is forgotten', () async {
+  test('a bond that never reserved the offer is forgotten', () async {
     final refs = container();
     final bonds = refs.read(takerBondsProvider.notifier);
     await bonds.remember(_offer, 'taker', _bond());
@@ -722,7 +722,7 @@ void main() {
   });
 
   test(
-    'a returned deposit is remembered as held, and not asked for again',
+    'a returned bond is remembered as held, and not asked for again',
     () async {
       final refs = container();
       final bonds = refs.read(takerBondsProvider.notifier);
@@ -753,7 +753,7 @@ void main() {
         );
     final heldAt = DateTime.utc(2026, 1, 1, 0, 1);
 
-    test('an offer lost with its deposit is added as ended', () {
+    test('an offer lost with its bond is added as ended', () {
       final offers = withDepositOffers(const [], [
         entry(_bond(state: 'forfeited')),
       ]);
@@ -930,14 +930,14 @@ void main() {
       expect(choice(), BondLossChoice.stay);
     });
 
-    testWidgets('does not ask when no deposit is at stake', (tester) async {
+    testWidgets('does not ask when no bond is at stake', (tester) async {
       final choice = await leave(tester, _bond(state: 'released'));
       expect(find.byType(AlertDialog), findsNothing);
       expect(choice(), BondLossChoice.cancel);
     });
   });
 
-  testWidgets('a kept deposit is shown and its review can be requested', (
+  testWidgets('a kept bond is shown and its review can be requested', (
     tester,
   ) async {
     final kept = _bond(

@@ -2,7 +2,7 @@ import 'package:bitblik_core/core.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('a backdated message is found during a whole deposit review', () {
+  test('a backdated message is found during a whole bond review', () {
     final sent = DateTime.utc(2026, 12, 1);
     // NIP-17 dates the envelope up to two days before the message.
     final envelope = sent.subtract(const Duration(days: 2));

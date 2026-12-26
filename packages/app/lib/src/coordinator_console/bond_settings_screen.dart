@@ -62,7 +62,7 @@ class _BondSettingsScreenState extends State<_BondSettingsScreen> {
       _show(saved);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Saved. The deposit is now ${_label(saved.percent)}.'),
+          content: Text('Saved. The bond is now ${_label(saved.percent)}.'),
         ),
       );
     } catch (error) {
@@ -78,7 +78,7 @@ class _BondSettingsScreenState extends State<_BondSettingsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Taker deposit'),
+      title: const Text('Taker bond'),
       actions: [
         IconButton(
           tooltip: 'Reload',
@@ -100,7 +100,7 @@ class _BondSettingsScreenState extends State<_BondSettingsScreen> {
                 ..._form(context, settings)
               else if (_error == null)
                 const Text(
-                  'This coordinator does not support taker deposits yet. '
+                  'This coordinator does not support taker bonds yet. '
                   'Update it first.',
                 ),
               if (_error != null)
@@ -130,7 +130,7 @@ class _BondSettingsScreenState extends State<_BondSettingsScreen> {
         ? 'Off: anyone can reserve offers for free, including scripts.'
         : _percent > kMaxAutomaticBondPercent
         ? 'Apps pay at most ${_label(kMaxAutomaticBondPercent)} '
-              'automatically. Takers will have to confirm every deposit.'
+              'automatically. Takers will have to confirm every bond.'
         : null;
     return [
       const Text(
@@ -183,7 +183,7 @@ class _BondSettingsScreenState extends State<_BondSettingsScreen> {
         ),
       const SizedBox(height: 16),
       const Text(
-        'Applies to the next reservation, without a restart. Deposits already '
+        'Applies to the next reservation, without a restart. Bonds already '
         'asked for keep their amount.',
         textAlign: TextAlign.center,
       ),

@@ -205,7 +205,7 @@ class _DisputeQueueScreenState extends State<DisputeQueueScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Taker deposit',
+            tooltip: 'Taker bond',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => _BondSettingsScreen(repository: repository),
@@ -881,7 +881,7 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
                         ),
                         if (item.takerBond case final bond?)
                           Text(
-                            'Taker deposit: ${bond.amountSats} sats · ${bond.state}',
+                            'Taker bond: ${bond.amountSats} sats · ${bond.state}',
                           ),
                         if (makerRuled)
                           Text(
@@ -1026,7 +1026,7 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
                       icon: const Icon(Icons.balance),
                       label: Text(
                         item.hasBondToRuleOn
-                            ? 'No fault: refund maker, return deposit'
+                            ? 'No fault: refund maker, return bond'
                             : 'No fault: refund maker',
                       ),
                     ),
@@ -1129,7 +1129,7 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
     final sats = makerWins ? item.makerRefundSats : item.takerPayoutSats;
     final depositNote = !item.hasBondToRuleOn
         ? ''
-        : '\nTaker deposit: ${item.takerBond!.amountSats} sats, '
+        : '\nTaker bond: ${item.takerBond!.amountSats} sats, '
               '${makerWins && !noFault ? 'kept by the coordinator' : 'returned to the taker'}';
     final confirmed = await showDialog<bool>(
       context: context,

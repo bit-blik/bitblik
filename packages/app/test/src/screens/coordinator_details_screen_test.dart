@@ -46,7 +46,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('shows the taker deposit only when there is one', (tester) async {
+  testWidgets('shows the taker bond only when there is one', (tester) async {
     CoordinatorRecord asking(double percent) => CoordinatorRecord(
       pubkeyHex: pubkey,
       info: CoordinatorInfo.fromJson({
@@ -61,11 +61,11 @@ void main() {
       }),
     );
     await pump(tester, asking(2.5));
-    expect(find.text('Taker deposit'), findsOneWidget);
+    expect(find.text('Taker bond'), findsOneWidget);
     expect(find.text('2.5%'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await pump(tester, asking(0));
-    expect(find.text('Taker deposit'), findsNothing);
+    expect(find.text('Taker bond'), findsNothing);
   });
 
   testWidgets('shows Nostr profile button without coordinator info metadata', (

@@ -141,7 +141,7 @@ class RulingChatNotificationResult {
   final offer = dispute.offer;
   final app = paymentSystemForOffer(offer).brandName;
   final deposit = dispute.hasBondToRuleOn
-      ? 'Your deposit of ${dispute.takerBond!.amountSats} sats'
+      ? 'Your bond of ${dispute.takerBond!.amountSats} sats'
       : null;
   final depositReturned = deposit == null
       ? ''
@@ -471,9 +471,9 @@ class DisputeCaseRepository {
       review.offer,
       review.takerPubkey,
       returnBond
-          ? 'Your deposit of ${review.bond.amountSats} sats for offer ${review.offer.id} '
+          ? 'Your bond of ${review.bond.amountSats} sats for offer ${review.offer.id} '
                 'is returned. $app collects it for you; open the app to receive it.'
-          : 'Your deposit of ${review.bond.amountSats} sats for offer ${review.offer.id} '
+          : 'Your bond of ${review.bond.amountSats} sats for offer ${review.offer.id} '
                 'was reviewed and stays with the coordinator.',
     );
   }

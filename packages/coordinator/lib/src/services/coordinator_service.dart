@@ -823,7 +823,7 @@ class CoordinatorService {
     final configured = TakerTrust.parse((key) => _env[key]);
     _takerTrust = takerTrustForTest ?? configured.trust;
     if (_takerTrust == null) {
-      AppLogger.warning('Every taker needs a deposit while deposits are on: '
+      AppLogger.warning('Every taker needs a bond while bonds are on: '
           '${configured.problem}.');
     }
     _configuredPendingOfferTimeoutSeconds =
@@ -912,7 +912,7 @@ class CoordinatorService {
     final percent = double.tryParse(stored.value ?? '');
     final valid = percent != null && _isBondPercent(percent);
     if (stored.value != null && !valid) {
-      AppLogger.warning('Ignoring the stored taker deposit '
+      AppLogger.warning('Ignoring the stored taker bond '
           '"${stored.value}"; using $_defaultBondPercent%.');
     }
     _bondPercentOverride = valid ? percent : null;
@@ -941,7 +941,7 @@ class CoordinatorService {
         revision is! int ||
         revision < 0) {
       throw const RpcException('INVALID_PARAMS',
-          'The deposit must be between 0 and 100 percent.');
+          'The bond must be between 0 and 100 percent.');
     }
     final value = (percent as num?)?.toDouble().toString();
     final before = takerBondPercent;
@@ -951,10 +951,10 @@ class CoordinatorService {
     if (saved == null) {
       await _loadBondPercent();
       throw const RpcException('CHANGED_MEANWHILE',
-          'The deposit was changed in the meantime. Reload and try again.');
+          'The bond was changed in the meantime. Reload and try again.');
     }
     _useBondPercent(saved);
-    AppLogger.info('Operator changed the taker deposit from $before% to '
+    AppLogger.info('Operator changed the taker bond from $before% to '
         '$takerBondPercent%${percent == null ? ' (default)' : ''}.');
     unawaited(_nostrService?.refreshInfo());
     return bondSettings();

@@ -837,7 +837,7 @@ class NostrService {
           if (coordinatorPubkey == null ||
               userPubkey.toLowerCase() != coordinatorPubkey!.toLowerCase()) {
             throw StateError(
-                'Only the authenticated coordinator can change deposits.');
+                'Only the authenticated coordinator can change bonds.');
           }
           return method == kRpcSetBondPercent
               ? await _coordinatorService.setBondPercent(params)
@@ -848,7 +848,7 @@ class NostrService {
           if (coordinatorPubkey == null ||
               userPubkey.toLowerCase() != coordinatorPubkey!.toLowerCase()) {
             throw StateError(
-                'Only the authenticated coordinator can review deposits.');
+                'Only the authenticated coordinator can review bonds.');
           }
           final bonds = _coordinatorService.flow.bonds;
           return method == kRpcListBondReviews

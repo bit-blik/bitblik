@@ -146,51 +146,51 @@ from the coordinator's own balance.
 These checks need the coordinator and its wallet to be running. If either is
 down until the deadline (about 100 blocks after payment), the hold is lost.
 
-## Taker deposit
+## Taker bond
 
-Some takers have a deposit on the trade (`taker_bond` in `get_offer_details`).
+Some takers have a bond on the trade (`taker_bond` in `get_offer_details`).
 It is collected when the dispute opens, because a hold
 invoice could expire before the ruling. Ruling for the maker keeps it; the
 maker's own refund is unchanged. Ruling for the taker makes it `refundDue`: the
 taker's app claims it with a fresh invoice (`claim_taker_bond`). `forfeited`,
 `released` and `refunded` are final, except that a review can still be opened on
-a `forfeited` deposit for 24 hours.
+a `forfeited` bond for 24 hours.
 
-TWINT: when a taker with a deposit reports a payment and the maker does not
+TWINT: when a taker with a bond reports a payment and the maker does not
 answer in time, the case becomes a dispute. Nobody but the taker has confirmed
 the payment, so ask the taker for proof and the maker to check. Without a
-deposit such a trade still completes automatically.
+bond such a trade still completes automatically.
 
-If neither side is at fault, use **No fault: refund maker, return deposit**
+If neither side is at fault, use **No fault: refund maker, return bond**
 (`resolve_dispute_no_fault`). The maker is refunded as in a ruling for the
-maker, and the deposit, if there is one, becomes `refundDue`. Unlike
+maker, and the bond, if there is one, becomes `refundDue`. Unlike
 a ruling for the maker, this does not count against the taker.
 
-### Changing the deposit
+### Changing the bond
 
-**Taker deposit** in the console queue's toolbar sets the percentage of the
-logged-in coordinator with a slider; 0 turns deposits off. It takes effect for
-the next reservation, without a restart. Deposits already asked for keep their
+**Taker bond** in the console queue's toolbar sets the percentage of the
+logged-in coordinator with a slider; 0 turns bonds off. It takes effect for
+the next reservation, without a restart. Bonds already asked for keep their
 amount. Switch the account to change another coordinator. Above 5%, apps never
-pay the deposit automatically.
+pay the bond automatically.
 
-## Deposit review
+## Bond review
 
 A review is not a dispute. It is for a taker who confirms that they were *not*
-charged, but lost the deposit after a code failed. The maker's sats and the
+charged, but lost the bond after a code failed. The maker's sats and the
 relisted offer are not touched. If the taker was charged, they must open a
 dispute instead.
 
-1. Open the case under **Deposit reviews** in the console queue (oldest first,
+1. Open the case under **Bond reviews** in the console queue (oldest first,
    10 at a time).
 2. Read the taker's explanation, the maker's remark and the times between the
    steps. A code sent seconds before the limit is a common honest failure.
-3. Look at the taker's record: completed trades, deposits kept, earlier reviews.
+3. Look at the taker's record: completed trades, bonds kept, earlier reviews.
 4. If needed, ask for a screenshot in the chat.
-5. Choose **Return deposit** or **Keep deposit**. Both are final, and the taker
-   is told by chat. Without a ruling within 7 days the deposit stays kept.
+5. Choose **Return bond** or **Keep bond**. Both are final, and the taker
+   is told by chat. Without a ruling within 7 days the bond stays kept.
 
-The taker's app collects a returned deposit the next time it is open. That does
+The taker's app collects a returned bond the next time it is open. That does
 not depend on the relisted offer or its maker.
 
 The taker's explanation is stored unencrypted in `taker_bonds.review_note`, and

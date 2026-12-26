@@ -94,7 +94,7 @@ The Maker locks Bitcoin **before** receiving the code:
 
 Since the Taker must show verifiable evidence in any dispute, there is no viable path to defraud a Maker.
 
-> **Deposit for new Takers:** a coordinator can ask for a small refundable deposit (5% by default) before a reservation counts. You get it back after a successful trade. You lose it if you cancel, run out of time or lose a dispute. If your code was rejected and it was not your fault, you can ask the coordinator within 24 hours to review the case. Takers with a good track record on that coordinator do not need one. In Settings you can have it paid automatically.
+> **Bond for new Takers:** a coordinator can ask for a small bond (5% by default) before a reservation counts. A bond is a refundable security deposit. You get it back after a successful trade. You lose it if you cancel, run out of time or lose a dispute. If your code was rejected and it was not your fault, you can ask the coordinator within 24 hours to review the case. Takers with a good track record on that coordinator do not need one. In Settings you can have it paid automatically.
 
 #### What motivates the coordinator to act honestly?
 
