@@ -30,4 +30,8 @@ tag. It gets only its own image tag, and the changelog entry of `0.15.0`.
 Image tags up to `0.10.1` carry the version of the app they were released with,
 not of the coordinator.
 
+To publish the image to nostr as well, run `tool/nostr_release.sh coordinator 0.14.0`
+in the repository root once the GitHub release exists. See
+[nostr releases](../app/RELEASE.md#nostr-releases).
+
 App releases (`v0.12.0`) are described in [`../app/RELEASE.md`](../app/RELEASE.md).
