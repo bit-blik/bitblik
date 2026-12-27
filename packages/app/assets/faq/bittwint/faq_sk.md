@@ -85,7 +85,7 @@ Maker uzamkne Bitcoin **skôr**, než sa Takerovi odhalí kód {code}:
 
 - Zaplatí kód {code} a označí ho ako zaplatený → obe strany spokojné.
 - Nezaplatí (napr. nechá kód vypršať) → obchod sa nedokončí a Bitcoin makera sa vráti; taker nič nezíska.
-- Nepravdivo tvrdí, že zaplatil → v spore musí predložiť bankový dôkaz o odpísaní {code}; bez neho koordinátor po 48 hodinách zruší hold invoice a Bitcoin vráti makerovi.
+- Nepravdivo tvrdí, že zaplatil → v spore musí predložiť bankový dôkaz o odpísaní {code}; bez neho môže koordinátor po uplynutí lehoty na dôkazy (zvyčajne 48 hodín) rozhodnúť v prospech makera. Maker potom v aplikácii zadá Lightning faktúru, na ktorú dostane vrátené prostriedky; na to nie je žiadna lehota.
 
 Keďže taker musí predložiť overiteľný dôkaz, neexistuje reálna cesta podvodne získať Bitcoin.
 

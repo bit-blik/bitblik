@@ -796,10 +796,8 @@ class NostrService {
         // hash, no UUID yet) via `get_offer_details` with a `payment_hash`
         // param instead of this dedicated lookup. Kept for old clients.
         case kRpcGetMyActiveOffer:
-          final activeOffers =
-              await _coordinatorService.getMyActiveOffers(userPubkey);
-          if (activeOffers.isNotEmpty) {
-            final offer = activeOffers.first;
+          final offer = await _coordinatorService.getMyCurrentOffer(userPubkey);
+          if (offer != null) {
             return <String, dynamic>{
               ...offer.toRpcJson(forTaker: offer.makerPubkey != userPubkey),
               // Stamp this coordinator's market so clients resolve the right
