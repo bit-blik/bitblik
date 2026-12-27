@@ -106,7 +106,7 @@ O Taker só entra na troca depois de o Maker já ter bloqueado Bitcoin numa hold
 
 - **Se o Taker pagar o código {code} e o reportar como pago:** a compra do Maker é concretizada, o Maker confirma-a, e o coordenador liberta o Bitcoin para o Taker. Todos ficam satisfeitos.
 - **Se o Taker não conseguir pagar porque o código {code} está inválido ou expirado:** a troca não pode concluir-se. O Maker fornece um novo código ou a oferta é cancelada e o Bitcoin do Maker devolvido através do cancelamento da hold invoice. O Taker não recebe nada.
-- **Se o Taker afirmar falsamente ter pago:** numa disputa, o Taker tem de fornecer provas bancárias que comprovem que o pagamento {code} foi debitado da sua conta. Sem tais provas, o coordenador cancela a hold invoice após 48 horas, devolvendo o Bitcoin ao Maker. O Taker não ganha nada e faz todos perderem tempo.
+- **Se o Taker afirmar falsamente ter pago:** numa disputa, o Taker tem de fornecer provas bancárias que comprovem que o pagamento {code} foi debitado da sua conta. Sem essa prova, o coordenador pode decidir a favor do Maker quando terminar o período de provas (normalmente 48 horas). O Maker submete então uma fatura Lightning na aplicação para receber o reembolso, sem prazo limite. O Taker não ganha nada e faz todos perderem tempo.
 - **Se o Taker abandonar a troca depois de reservar uma oferta:** a oferta acaba por expirar ou é cancelada, e o Bitcoin do Maker é devolvido. O Taker não ganha nada.
 
 Como o Taker tem de fornecer provas verificáveis em qualquer disputa, não há forma viável de obter Bitcoin de forma fraudulenta. Um Taker desonesto só consegue fazer perder tempo — o seu, o do Maker e o do coordenador.

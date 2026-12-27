@@ -106,7 +106,7 @@ Le Taker n'entre dans l'échange qu'après que le Maker a déjà verrouillé du 
 
 - **Si le Taker paie le code {code} et le signale comme réglé :** l'achat du Maker passe, le Maker le confirme, et le coordinateur libère le Bitcoin vers le Taker. Tout le monde est satisfait.
 - **Si le Taker ne peut pas payer parce que le code {code} est invalide ou expiré :** l'échange ne peut aboutir. Le Maker fournit un nouveau code ou l'offre est annulée et le Bitcoin du Maker est restitué via l'annulation de la hold invoice. Le Taker ne reçoit rien.
-- **Si le Taker prétend faussement avoir payé :** en cas de litige, le Taker doit fournir des preuves bancaires attestant que le paiement {code} a été débité de son compte. Sans ces preuves, le coordinateur annule la hold invoice après 48 heures et restitue le Bitcoin au Maker. Le Taker ne gagne rien et fait perdre du temps à tous.
+- **Si le Taker prétend faussement avoir payé :** en cas de litige, le Taker doit fournir des preuves bancaires attestant que le paiement {code} a été débité de son compte. Sans ces preuves, le coordinateur peut trancher en faveur du Maker une fois la période de preuve terminée (48 heures en général). Le Maker soumet alors une facture Lightning dans l'application pour recevoir son remboursement, sans date limite. Le Taker ne gagne rien et fait perdre du temps à tous.
 - **Si le Taker abandonne l'échange après avoir réservé une offre :** l'offre finit par expirer ou est annulée, et le Bitcoin du Maker est restitué. Le Taker ne gagne rien.
 
 Comme le Taker doit fournir des preuves vérifiables en cas de litige, il n'existe aucun moyen viable d'obtenir frauduleusement du Bitcoin. Un Taker malhonnête ne parvient qu'à faire perdre du temps — le sien, celui du Maker et celui du coordinateur.

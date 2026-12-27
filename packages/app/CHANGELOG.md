@@ -1,3 +1,11 @@
+## [Unreleased]
+
+- fix: disputes disappearing from the app when the coordinator didn't answer or no longer returned the offer
+- fix: continue any unfinished offer from my offers, so that a maker can always reach the refund invoice form after a dispute ruling
+- fix: missed dispute rulings are fetched when an offer is continued
+- fix: FAQ now says that a maker wins only if the coordinator rules so, and that the refund invoice has no deadline
+- coordinator: recovery returns the newest unfinished offer, so that a later completed trade can't hide a dispute
+
 ## [0.11.4] - 2026-10-09
 - fix: stale coordinator info (fees) in browsers with outdated saved data
 

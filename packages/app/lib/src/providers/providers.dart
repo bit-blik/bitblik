@@ -903,7 +903,54 @@ class ActiveOfferNotifier extends StateNotifier<Offer?> {
       strict: true,
     );
     if (remote == null) return null;
-    final snapshot = Offer.fromJson(remote);
+    return _applyRemoteSnapshot(localOffer, Offer.fromJson(remote));
+  }
+
+  /// Sync for screens that refresh on open or on pull. A coordinator that does
+  /// not answer proves nothing, so failures leave the local trade untouched.
+  /// When it answers that it has no such offer for this user, only a harmless
+  /// lost reservation is removed; every other row stays in the history, and a
+  /// contested trade also stays active so its chat and refund form remain
+  /// reachable.
+  Future<void> syncOfferWithCoordinator(Offer localOffer) async {
+    try {
+      final apiService = await _ref.read(initializedApiServiceProvider.future);
+      final remote = await apiService.getOfferDetails(
+        localOffer,
+        localOffer.coordinatorPubkey,
+        strict: true,
+      );
+      if (remote != null) {
+        await _applyRemoteSnapshot(localOffer, Offer.fromJson(remote));
+        return;
+      }
+
+      final db = OfferDbService();
+      final latest = await db.getOfferById(localOffer.id);
+      // A status push may have advanced the row while the RPC was in flight.
+      if (latest == null || latest.statusRaw != localOffer.statusRaw) return;
+      final myPubkey = _ref.read(keyServiceProvider).publicKeyHex;
+      if (isDisposableReservation(latest, myPubkey)) {
+        await db.deleteOfferById(latest.id);
+        if (state?.id == latest.id) {
+          await _promoteMostRecentActiveOffer();
+        } else {
+          _ref.read(_offerHistoryRevisionProvider.notifier).state++;
+        }
+      } else if (state?.id == latest.id &&
+          latest.status != OfferStatus.created &&
+          !disputeFlowStates.contains(latest.statusRaw)) {
+        state = null;
+      }
+    } catch (e) {
+      Logger.log.w(
+        () =>
+            '[ActiveOfferNotifier] sync of offer ${localOffer.id} unavailable; preserving local ${localOffer.statusRaw}: $e',
+      );
+    }
+  }
+
+  Future<Offer?> _applyRemoteSnapshot(Offer localOffer, Offer snapshot) async {
     final resolved = await OfferDbService().reconcileRemoteOffer(
       localOffer,
       snapshot,
@@ -1309,7 +1356,11 @@ class ActiveOfferNotifier extends StateNotifier<Offer?> {
             '[ActiveOfferNotifier] reviving cancelled offer ${hydrated.id} -> ${newStatus.name}',
       );
       state = hydrated;
+      return;
     }
+
+    // Only the stored row changed, so screens listing it must reload.
+    _ref.read(_offerHistoryRevisionProvider.notifier).state++;
   }
 
   void _maybeNotify(Offer offer, OfferStatus newStatus) {
