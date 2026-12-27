@@ -98,7 +98,7 @@ The Taker only enters the trade after the Maker has already locked Bitcoin in a 
 
 - **If the Taker provides a valid {code} code and confirms the payment:** The Maker receives the fiat, confirms receipt, and the coordinator releases the Bitcoin to the Taker. Everyone is satisfied.
 - **If the Taker provides an invalid or expired {code} code:** The Maker cannot complete the payment and will not confirm receipt. The trade fails, and the Maker's Bitcoin is returned via hold invoice cancellation. The Taker receives nothing.
-- **If the Taker falsely claims to have paid:** In a dispute, the Taker must provide bank evidence proving the {code} payment was deducted from their account. Without such evidence, the coordinator will cancel the hold invoice after 48 hours, returning the Bitcoin to the Maker. The Taker gains nothing and wastes everyone's time.
+- **If the Taker falsely claims to have paid:** In a dispute, the Taker must provide bank evidence proving the {code} payment was deducted from their account. Without such evidence, the coordinator can rule in the Maker's favour once the evidence period (usually 48 hours) has ended. The Maker then submits a Lightning invoice in the app to receive the refund; there is no deadline for doing so. The Taker gains nothing and wastes everyone's time.
 - **If the Taker abandons the trade after reserving an offer:** The offer eventually expires or is cancelled, and the Maker's Bitcoin is returned. The Taker gains nothing.
 
 Since the Taker must provide verifiable evidence in any dispute, there is no viable path to fraudulently obtain Bitcoin. A dishonest Taker only succeeds in wasting time—their own, the Maker's, and the coordinator's.

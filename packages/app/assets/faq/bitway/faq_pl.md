@@ -98,7 +98,7 @@ Taker wchodzi do transakcji dopiero po tym, jak Maker już zablokował Bitcoina 
 
 - **Jeśli Taker dostarczy ważny kod {code} i potwierdzi płatność:** Maker otrzymuje fiat, potwierdza odbiór, a koordynator uwalnia Bitcoina do Takera. Wszyscy są zadowoleni.
 - **Jeśli Taker dostarczy nieważny lub wygasły kod {code}:** Maker nie może zrealizować płatności w bankomacie i nie potwierdza odbioru. Transakcja się nie udaje, a Bitcoin Makera jest zwracany przez anulowanie hold invoice. Taker nie otrzymuje nic.
-- **Jeśli Taker fałszywie twierdzi, że zapłacił:** w sporze Taker musi dostarczyć dowody bankowe potwierdzające, że płatność {code} została pobrana z jego konta. Bez takich dowodów koordynator anuluje hold invoice po 48 godzinach, zwracając Bitcoina Makerowi. Taker nic nie zyskuje i marnuje czas wszystkich.
+- **Jeśli Taker fałszywie twierdzi, że zapłacił:** w sporze Taker musi dostarczyć dowody bankowe potwierdzające, że płatność {code} została pobrana z jego konta. Bez takich dowodów koordynator może rozstrzygnąć spór na korzyść Makera po upływie czasu na dowody (zwykle 48 godzin). Maker podaje wtedy w aplikacji fakturę Lightning, aby otrzymać zwrot; nie ma na to limitu czasu. Taker nic nie zyskuje i marnuje czas wszystkich.
 - **Jeśli Taker porzuci transakcję po zarezerwowaniu oferty:** oferta ostatecznie wygasa lub zostaje anulowana, a Bitcoin Makera zwrócony. Taker nic nie zyskuje.
 
 Ponieważ Taker musi dostarczyć weryfikowalne dowody w każdym sporze, nie istnieje realna droga do oszukańczego zdobycia Bitcoina. Nieuczciwy Taker zdoła jedynie zmarnować czas — swój, Makera i koordynatora.

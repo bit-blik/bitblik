@@ -8,6 +8,10 @@
 - feat: makers can add a note for the coordinator when reporting that a code didn't work (only for coordinators that ask for bonds)
 - feat: coordinator console: bond reviews, no-fault dispute ruling and bond percentage setting
 - fix: private messages older than about a day sometimes missing in the dispute chat
+- fix: disputes disappearing from the app when the coordinator didn't answer or no longer returned the offer
+- fix: continue any unfinished offer from my offers, so that a maker can always reach the refund invoice form after a dispute ruling
+- fix: missed dispute rulings are fetched when an offer is continued
+- fix: FAQ now says that a maker wins only if the coordinator rules so, and that the refund invoice has no deadline
 - fix: offer creation blocked by small exchange rate changes
 - fix: offer creation blocked by an earlier attempt that the coordinator never answered
 - fix: use the default wallet for receiving, also when another wallet supports bolt12
@@ -17,6 +21,7 @@
 - coordinator: fix trades getting stuck when the hold invoice runs out before the maker confirms
 - coordinator: fix taker payouts getting stuck when the taker's invoice expired (LND and NWC)
 - coordinator: stop asking the wallet forever about invoices it never created
+- coordinator: recovery returns the newest unfinished offer, so that a later completed trade can't hide a dispute
 - coordinator: reservation time configurable with RESERVATION_SECONDS
 - build: web app as multi-arch docker image and Umbrel app
 - build: iOS builds on GitHub Actions, Flutter 3.50.1, ObjectBox 6 and newer NDK

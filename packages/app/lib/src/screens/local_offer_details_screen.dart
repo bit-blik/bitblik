@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bitblik_core/core.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import 'package:ndk_core/shared/nips/nip19/nip19.dart';
 
 import '../../i18n/gen/strings.g.dart';
 import '../providers/providers.dart';
+import '../services/offer_db_service.dart';
 import '../services/taker_bond.dart';
 import '../utils/offer_status_label.dart';
 import 'coordinator_details_screen.dart';
@@ -147,10 +150,6 @@ class _OfferDetailsBody extends ConsumerWidget {
         offer.takerPaidAt ??
         (offer.status == OfferStatus.takerPaid ? offer.settledAt : null);
     final isCurrentOfferActive = activeOffer?.id == offer.id;
-    final canResumeMakerWaitTaker =
-        currentPubKey != null &&
-        currentPubKey == offer.makerPubkey &&
-        offer.status == OfferStatus.funded;
     final shouldShowCreatedAt =
         offer.reservedAt == null ||
         offer.createdAt.difference(offer.reservedAt!).abs() >
@@ -164,6 +163,12 @@ class _OfferDetailsBody extends ConsumerWidget {
         currentPubKey != null &&
         (currentPubKey == offer.makerPubkey ||
             currentPubKey == offer.takerPubkey);
+    // Any unfinished trade can be resumed, not only the active one: opening an
+    // older dispute replaces the active offer, and both must stay reachable.
+    final canResume =
+        participated &&
+        offer.status != OfferStatus.created &&
+        !OfferDbService.terminalStatuses.contains(offer.status);
 
     Color statusColor = _statusColor(offer.status);
 
@@ -384,7 +389,7 @@ class _OfferDetailsBody extends ConsumerWidget {
           const SizedBox(height: 12),
           DisputeConversationCard(offer: offer),
         ],
-        if (isCurrentOfferActive || canResumeMakerWaitTaker) ...[
+        if (isCurrentOfferActive || canResume) ...[
           const SizedBox(height: 20),
           _ActiveOfferCta(
             label: t.myOffers.details.continueActiveOffer,
@@ -412,9 +417,15 @@ class _OfferDetailsBody extends ConsumerWidget {
     String currentPubKey,
     Translations t,
   ) async {
-    await ref.read(activeOfferProvider.notifier).setActiveOffer(offer);
+    // The stored row may be newer than the one this screen was built with.
+    final latest = await OfferDbService().getOfferById(offer.id) ?? offer;
     if (!context.mounted) return;
-    _openActiveOfferFlow(context, ref, offer, currentPubKey, t);
+    final notifier = ref.read(activeOfferProvider.notifier);
+    await notifier.setActiveOffer(latest);
+    if (!context.mounted) return;
+    _openActiveOfferFlow(context, ref, latest, currentPubKey, t);
+    // Pick up a ruling whose status push was missed.
+    unawaited(notifier.reconcileActiveOfferNow());
   }
 
   void _openActiveOfferFlow(

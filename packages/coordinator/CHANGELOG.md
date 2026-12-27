@@ -24,6 +24,7 @@ Disputes and coordinator console
 - feat: review kept bonds and change the bond percentage from the console, without a restart
 - feat: retry a failed payout from the console
 - feat: the maker enters the refund invoice in the app when a dispute is ruled in their favor
+- fix: a restored app gets its newest unfinished offer back, so that a later completed trade can't hide a dispute
 - feat: time for sending evidence configurable with `DISPUTE_EVIDENCE_PERIOD_SECONDS` (default 48 hours)
 - change: a TWINT payment that the maker doesn't answer becomes a dispute when the taker has a bond
 
