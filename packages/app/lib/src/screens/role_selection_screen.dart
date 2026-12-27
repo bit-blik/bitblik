@@ -14,7 +14,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:bitblik_core/core.dart'; // Import Offer model
 import '../providers/providers.dart';
 import '../services/key_service.dart';
-import '../services/offer_db_service.dart';
 import '../widgets/offer_list_tile.dart';
 
 class RoleSelectionScreen extends ConsumerStatefulWidget {
@@ -33,11 +32,6 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen>
   AnimationController? _logoController;
 
   static const _kBffDismissedKey = 'bff_banner_dismissed';
-
-  bool _userParticipatesInOffer(Offer offer, String? pubkey) {
-    return pubkey != null &&
-        (offer.makerPubkey == pubkey || offer.takerPubkey == pubkey);
-  }
 
   @override
   void initState() {
@@ -135,68 +129,13 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen>
         () =>
             '[RoleSelectionScreen] Fetching offer details from coordinator for offer ${activeOffer.id}',
       );
-      final apiService = ref.read(apiServiceProvider);
-      final fetchedOffer = await apiService.getOfferDetails(
-        activeOffer,
-        activeOffer.coordinatorPubkey,
-      );
-      Logger.log.d(
-        () =>
-            '[RoleSelectionScreen] Fetched offer result: ${fetchedOffer != null ? "found" : "null"}',
-      );
-
-      final fetchedOfferObj = fetchedOffer != null
-          ? Offer.fromJson(fetchedOffer)
-          : null;
-      if (fetchedOfferObj == null) {
-        Logger.log.i(
-          () =>
-              '[RoleSelectionScreen] No active offer found on coordinator. Clearing local active offer.',
-        );
-        await OfferDbService().deleteOfferById(activeOffer.id);
-        await ref.read(activeOfferProvider.notifier).setActiveOffer(null);
-        return;
-      }
-      if (!_userParticipatesInOffer(fetchedOfferObj, publicKey)) {
-        Logger.log.i(
-          () =>
-              '[RoleSelectionScreen] Coordinator offer ${fetchedOfferObj.id} no longer belongs to current user. Removing stale local active offer.',
-        );
-        await OfferDbService().deleteOfferById(activeOffer.id);
-        await ref.read(activeOfferProvider.notifier).setActiveOffer(null);
-        return;
-      }
-      if (fetchedOfferObj.statusEnum == OfferStatus.takerPaid ||
-          fetchedOfferObj.statusEnum == OfferStatus.refundedMaker ||
-          fetchedOfferObj.statusEnum == OfferStatus.expired ||
-          fetchedOfferObj.statusEnum == OfferStatus.cancelled ||
-          fetchedOfferObj.id != activeOffer.id) {
-        // Coordinator says no active offer, or taker has paid - clear local state
-        Logger.log.i(
-          () =>
-              '[RoleSelectionScreen] No active offer on coordinator or taker has paid. Clearing local active offer.',
-        );
-        await ref.read(activeOfferProvider.notifier).setActiveOffer(null);
-      } else {
-        // Check if the status differs
-        if (fetchedOfferObj.status != activeOffer.status ||
-            fetchedOfferObj.takerFees != activeOffer.takerFees ||
-            fetchedOfferObj.makerFees != activeOffer.makerFees) {
-          Logger.log.i(
-            () =>
-                '[RoleSelectionScreen] Offer status mismatch. Local: ${activeOffer.status}, Coordinator: ${fetchedOfferObj.status}. Updating local state.',
-          );
-
-          // Update local state to match coordinator
-          await ref
-              .read(activeOfferProvider.notifier)
-              .setActiveOffer(fetchedOfferObj);
-        } else {
-          Logger.log.d(
-            () =>
-                '[RoleSelectionScreen] Offer status in sync: ${activeOffer.status}',
-          );
-        }
+      final notifier = ref.read(activeOfferProvider.notifier);
+      await notifier.syncOfferWithCoordinator(activeOffer);
+      if (!mounted) return;
+      final synced = ref.read(activeOfferProvider);
+      if (synced?.id == activeOffer.id &&
+          synced?.status == OfferStatus.takerPaid) {
+        await notifier.setActiveOffer(null);
       }
     } catch (e) {
       Logger.log.e(

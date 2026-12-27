@@ -2750,6 +2750,16 @@ class CoordinatorService {
     return await _dbService.getMyActiveOffers(userPubkey);
   }
 
+  /// The offer a client that lost its local storage should resume: the newest
+  /// unfinished one. A later completed trade must not hide an open dispute.
+  Future<Offer?> getMyCurrentOffer(String userPubkey) async {
+    final offers = await getMyActiveOffers(userPubkey);
+    for (final offer in offers) {
+      if (!isTerminalOffer(offer)) return offer;
+    }
+    return offers.isEmpty ? null : offers.first;
+  }
+
   Future<Offer?> getOfferByPaymentHash(String paymentHash) async {
     // AppLogger.info('Fetching offer by payment hash: $paymentHash');
     return await _dbService.getOfferByPaymentHash(paymentHash);

@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../i18n/gen/strings.g.dart'; // Import Slang
 import '../providers/providers.dart';
 import '../services/nostr_service.dart' show reservedOfferFromResult;
+import '../services/offer_reconciliation.dart' show disputeFlowStates;
 import '../flow/flow_provider.dart';
 import '../utils/bitcoin_display.dart';
 import '../utils/category_icons.dart';
@@ -451,22 +452,15 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
           Expanded(
             child: offersAsyncValue.when(
               data: (publicOffers) {
-                const disputeStates = {
-                  'conflict',
-                  'securingDispute',
-                  'dispute',
-                  'refundingMaker',
-                  'payingMaker',
-                };
                 // Private status updates can precede the public relay event.
                 // Hide a tracked dispute even while its listing says reserved.
                 final offers = publicOffers.where((offer) {
-                  if (disputeStates.contains(offer.statusRaw)) return false;
+                  if (disputeFlowStates.contains(offer.statusRaw)) return false;
                   final tracked = myActiveOffer;
                   return tracked == null ||
                       tracked.id != offer.id ||
                       tracked.coordinatorPubkey != offer.coordinatorPubkey ||
-                      !disputeStates.contains(tracked.statusRaw);
+                      !disputeFlowStates.contains(tracked.statusRaw);
                 }).toList();
                 if (offers.isEmpty) {
                   return Column(

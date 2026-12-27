@@ -8,6 +8,30 @@ bool sameOfferSnapshot(Offer? a, Offer? b) =>
         b != null &&
         const DeepCollectionEquality().equals(a.toJson(), b.toJson()));
 
+/// Flow states of a contested trade, up to the maker refund being paid out.
+const disputeFlowStates = {
+  'conflict',
+  'securingDispute',
+  'dispute',
+  'refundingMaker',
+  'payingMaker',
+};
+
+/// Taker states in which the maker cannot have seen a code yet, so losing the
+/// reservation leaves nothing to claim.
+const _beforeCodeWasShared = {
+  OfferStatus.reserved,
+  OfferStatus.blikReceived,
+  OfferStatus.expiredBlik,
+};
+
+/// Whether [local] is only a reservation that [userPubkey] held as the taker
+/// before sharing a code. Any other row is trade history worth keeping.
+bool isDisposableReservation(Offer local, String? userPubkey) =>
+    local.takerPubkey == userPubkey &&
+    local.makerPubkey != userPubkey &&
+    _beforeCodeWasShared.contains(local.status);
+
 /// Resolve a coordinator snapshot without erasing evidence of a taker's trade.
 /// Null/foreign snapshots are inconclusive. Only a confirmed relist before the
 /// maker had the code can remove a taker's local reservation.
@@ -25,12 +49,7 @@ Offer? reconcileOfferSnapshot(Offer local, Offer? remote, String? userPubkey) {
   final participates =
       remote.takerPubkey == userPubkey || remote.makerPubkey == userPubkey;
   if (takerOnly && (!participates || remote.status == OfferStatus.funded)) {
-    const beforeCodeWasShared = {
-      OfferStatus.reserved,
-      OfferStatus.blikReceived,
-      OfferStatus.expiredBlik,
-    };
-    if (!beforeCodeWasShared.contains(local.status)) return local;
+    if (!isDisposableReservation(local, userPubkey)) return local;
     // Loss of ownership in another state is not proof of a harmless relist.
     return remote.status == OfferStatus.funded && !participates ? null : local;
   }

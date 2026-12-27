@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../i18n/gen/strings.g.dart';
 import '../providers/providers.dart';
-import '../services/offer_db_service.dart';
 import '../widgets/offer_list_tile.dart';
 
 enum _OfferFilter { all, active, completed, failed }
@@ -52,22 +51,9 @@ class _MyOffersScreenState extends ConsumerState<MyOffersScreen> {
 
   Future<void> _refreshAllOffers() async {
     final offers = await ref.read(myOffersProvider.future);
-    final apiService = await ref.read(initializedApiServiceProvider.future);
-    final db = OfferDbService();
-    await Future.wait(
-      offers.map((offer) async {
-        final remote = await apiService.getOfferDetails(
-          offer,
-          offer.coordinatorPubkey,
-        );
-        if (remote != null) {
-          await db.upsertOffer(Offer.fromJson(remote));
-        } else {
-          await db.deleteOfferById(offer.id);
-        }
-      }),
-    );
-    ref.invalidate(myOffersProvider);
+    final notifier = ref.read(activeOfferProvider.notifier);
+    await Future.wait(offers.map(notifier.syncOfferWithCoordinator));
+    if (mounted) ref.invalidate(myOffersProvider);
   }
 
   List<Offer> _applyFilter(List<Offer> offers) {

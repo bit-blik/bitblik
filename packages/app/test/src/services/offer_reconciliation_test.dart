@@ -16,8 +16,10 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 Offer trade({
   String id = 'trade',
   OfferStatus status = OfferStatus.expiredSentBlik,
+  String maker = 'maker',
   String? taker = 'taker',
   String? paymentHash,
+  DateTime? createdAt,
 }) => Offer(
   id: id,
   amountSats: 1000,
@@ -25,8 +27,8 @@ Offer trade({
   fiatAmount: 10,
   fiatCurrency: 'PLN',
   status: status,
-  createdAt: DateTime.utc(2026, 9, 14),
-  makerPubkey: 'maker',
+  createdAt: createdAt ?? DateTime.utc(2026, 9, 14),
+  makerPubkey: maker,
   coordinatorPubkey: 'coordinator',
   takerPubkey: taker,
   holdInvoicePaymentHash: paymentHash,
@@ -453,6 +455,111 @@ void main() {
       );
     },
   );
+
+  for (final status in [OfferStatus.dispute, OfferStatus.refundingMaker]) {
+    test('screen sync never drops a maker offer in ${status.name}', () async {
+      final dispute = trade(
+        id: 'dispute',
+        status: status,
+        maker: 'taker',
+        taker: 'other',
+      );
+      await notifier.setActiveOffer(dispute);
+
+      api.error = TimeoutException('coordinator offline');
+      await notifier.syncOfferWithCoordinator(dispute);
+      expect((await db.getOfferById('dispute'))?.status, status);
+      expect(container.read(activeOfferProvider)?.status, status);
+
+      api.error = null; // The coordinator answers "no such offer".
+      await notifier.syncOfferWithCoordinator(dispute);
+      expect((await db.getOfferById('dispute'))?.status, status);
+      expect(container.read(activeOfferProvider)?.status, status);
+    });
+  }
+
+  test('screen sync applies a ruling whose push was missed', () async {
+    final dispute = trade(
+      status: OfferStatus.dispute,
+      maker: 'taker',
+      taker: 'other',
+    );
+    await notifier.setActiveOffer(dispute);
+    api.snapshots['trade'] = trade(
+      status: OfferStatus.refundingMaker,
+      maker: 'taker',
+      taker: 'other',
+    );
+    await notifier.syncOfferWithCoordinator(dispute);
+    expect(
+      container.read(activeOfferProvider)?.status,
+      OfferStatus.refundingMaker,
+    );
+  });
+
+  test('screen sync keeps history of an unknown undisputed trade', () async {
+    final claim = trade(status: OfferStatus.takerCharged);
+    await notifier.setActiveOffer(claim);
+    await notifier.syncOfferWithCoordinator(claim);
+    expect(container.read(activeOfferProvider), isNull);
+    expect((await db.getOfferById('trade'))?.status, OfferStatus.takerCharged);
+  });
+
+  test('a lost reservation gives way to an older dispute', () async {
+    await db.upsertOffer(
+      trade(status: OfferStatus.dispute, maker: 'taker', taker: 'other'),
+    );
+    final reservation = trade(
+      id: 'reservation',
+      status: OfferStatus.reserved,
+      createdAt: DateTime.utc(2026, 9, 15),
+    );
+    await notifier.setActiveOffer(reservation);
+
+    api.error = TimeoutException('coordinator offline');
+    await notifier.syncOfferWithCoordinator(reservation);
+    expect(await db.getOfferById('reservation'), isNotNull);
+
+    api.error = null;
+    await notifier.syncOfferWithCoordinator(reservation);
+    expect(await db.getOfferById('reservation'), isNull);
+    expect(container.read(activeOfferProvider)?.id, 'trade');
+  });
+
+  test('a ruling on an inactive offer reloads the history', () async {
+    final dispute = trade(
+      id: 'dispute',
+      status: OfferStatus.dispute,
+      maker: 'taker',
+      taker: 'other',
+    );
+    await db.upsertOffer(dispute);
+    await notifier.setActiveOffer(trade(status: OfferStatus.takerCharged));
+    final subscription = container.listen(myOffersProvider, (_, _) {});
+    addTearDown(subscription.close);
+    await container.read(myOffersProvider.future);
+    api.snapshots['dispute'] = dispute.copyWith(
+      status: OfferStatus.refundingMaker,
+      statusRaw: 'refundingMaker',
+    );
+
+    await notifier.applyStatusUpdate(
+      OfferStatusUpdate(
+        offerId: 'dispute',
+        paymentHash: '',
+        coordinatorPubkey: 'coordinator',
+        status: 'refundingMaker',
+        timestamp: DateTime.utc(2026, 9, 20),
+      ),
+    );
+
+    final offers = await container.read(myOffersProvider.future);
+    expect(
+      offers.singleWhere((offer) => offer.id == 'dispute').status,
+      OfferStatus.refundingMaker,
+    );
+    expect(container.read(activeOfferProvider)?.id, 'trade');
+  });
 
   test('reconnect preserves active and inactive claims', () async {
     await db.upsertOffer(
