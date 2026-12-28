@@ -94,7 +94,7 @@ Maker uzamkne Bitcoin **skôr**, než dostane kód:
 
 Keďže taker musí v spore predložiť overiteľný dôkaz, neexistuje reálna cesta okradnúť makera.
 
-> **Poznámka:** Plánuje sa systém zábezpeky (bond) pre takerov, ktorý pridá postih za zbytočne zdržaný čas koordinátora.
+> **Zábezpeka pre nových takerov:** koordinátor môže pred rezerváciou žiadať malú vratnú zábezpeku (predvolene 5 %). Po úspešnom obchode sa vám vráti. Prídete o ňu, ak obchod zrušíte, nestihnete čas alebo prehráte spor. Ak bol váš kód odmietnutý bez vášho zavinenia, môžete do 24 hodín požiadať koordinátora o posúdenie. Nepotrebujú ju takeri s dobrou históriou u daného koordinátora. V nastaveniach si môžete zapnúť jej automatické platenie.
 
 #### Čo motivuje koordinátora konať poctivo?
 

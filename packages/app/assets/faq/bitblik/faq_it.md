@@ -103,7 +103,7 @@ Il Taker entra nello scambio solo dopo che il Maker ha già bloccato i Bitcoin i
 
 Poiché il Taker deve fornire prove verificabili in qualsiasi disputa, non esiste un percorso praticabile per ottenere Bitcoin in modo fraudolento. Un Taker disonesto riesce solo a far perdere tempo: il proprio, quello del Maker e quello del coordinatore.
 
-> **Nota:** È prevista per il futuro l'implementazione di un sistema di bond per i Taker, che aggiungerà una penalità finanziaria per i Taker che fanno perdere tempo al coordinatore con dispute futili o scambi abbandonati.
+> **Cauzione per i nuovi taker:** un coordinatore può chiedere una piccola cauzione rimborsabile (5% per impostazione predefinita) prima che una prenotazione sia valida. Ti viene restituita dopo uno scambio riuscito. La perdi se annulli, se scade il tempo o se perdi una controversia. Se il tuo codice è stato rifiutato non per colpa tua, puoi chiedere una verifica al coordinatore entro 24 ore. I taker con un buono storico presso quel coordinatore non ne hanno bisogno. Nelle impostazioni puoi attivarne il pagamento automatico.
 
 
 #### Cosa motiva il coordinatore ad agire onestamente?

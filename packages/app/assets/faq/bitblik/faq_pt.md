@@ -103,7 +103,7 @@ O taker só entra na troca depois de o maker já ter bloqueado o Bitcoin numa ho
 
 Como o taker tem de fornecer prova verificável em qualquer disputa, não há caminho viável para obter Bitcoin de forma fraudulenta. Um taker desonesto só consegue fazer perder tempo — o seu próprio, o do maker e o do coordenador.
 
-> **Nota:** Está planeado para implementação futura um sistema de bond para takers, que adicionará uma penalização financeira para takers que façam perder tempo ao coordenador com disputas frívolas ou trocas abandonadas.
+> **Caução para novos takers:** um coordenador pode pedir uma pequena caução reembolsável (5% por predefinição) antes de a reserva contar. É devolvida após uma troca bem-sucedida. Perde-a se cancelar, deixar passar o tempo ou perder uma disputa. Se o seu código foi rejeitado sem culpa sua, pode pedir uma análise ao coordenador no prazo de 24 horas. Os takers com um bom histórico nesse coordenador não precisam dela. Nas definições pode ativar o pagamento automático.
 
 #### O que motiva o coordenador a agir com honestidade?
 

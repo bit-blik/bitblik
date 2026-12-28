@@ -9,7 +9,9 @@ import '../utils/offer_status_label.dart';
 import '../providers/providers.dart';
 import '../utils/category_icons.dart';
 import '../utils/locale_format.dart';
+import '../services/taker_bond.dart';
 import 'premium_info.dart';
+import 'taker_bond_notices.dart';
 
 class OfferListTile extends ConsumerWidget {
   const OfferListTile({
@@ -17,6 +19,7 @@ class OfferListTile extends ConsumerWidget {
     required this.onTap,
     this.showNeko = false,
     this.showPremium = false,
+    this.deposit,
     super.key,
   });
 
@@ -27,6 +30,9 @@ class OfferListTile extends ConsumerWidget {
   /// When true, show a `+X%` premium badge next to the amount. Opt-in so the
   /// public offers list stays unchanged; used by the user's own offers list.
   final bool showPremium;
+
+  /// The user's own deposit for this offer, shown with its result.
+  final TakerBondEntry? deposit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -236,6 +242,10 @@ class OfferListTile extends ConsumerWidget {
                     dateLabel,
                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
+                  if (deposit?.bond != null) ...[
+                    const SizedBox(height: 4),
+                    DepositResultLine(deposit!),
+                  ],
                 ],
               ),
             ),

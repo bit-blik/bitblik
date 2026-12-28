@@ -7,6 +7,9 @@ import 'package:bitblik_core/core.dart';
 import '../logging/app_logger.dart';
 import '../models/outgoing_payment_attempt.dart';
 import '../models/pending_offer_intent.dart';
+import '../models/stored_setting.dart';
+import '../models/taker_bond.dart';
+import '../models/taker_trust.dart';
 import '../models/offer_initiation_receipt.dart';
 
 /// Context for a single offer state transition, recorded in
@@ -63,6 +66,10 @@ class DatabaseService {
   /// Enabled for the generic YAML flow, where it replaces the log_audit trail.
   bool recordStateHistory = false;
 
+  /// States in which a taker has not done their part yet. A taker can have one
+  /// offer at a time in these; see [updateOfferRawStatusIfCurrent].
+  List<String> openReservationStates = const [];
+
   DatabaseService({PostgreSQLConnection? connection}) : _connection = connection {
     _env = DotEnv(includePlatformEnvironment: true)..load();
   }
@@ -95,6 +102,8 @@ class DatabaseService {
       await _ensureOutgoingPaymentAttemptsTable();
       await ensurePendingOfferIntentsTable();
       await ensureOfferInitiationReceiptsTable();
+      await ensureTakerBondsTable();
+      await _ensureSettingsTable();
       await _backfillDisputeAt();
       await _ensureTelegramOfferMessagesTable();
     } catch (e) {
@@ -208,6 +217,432 @@ class DatabaseService {
       WHERE payment_hash = @hash''', substitutionValues: {
       'hash': paymentHash, 'invoice': invoice,
     });
+  }
+
+  /// Additive migration. Do not drop on rollback: the preimages are the only
+  /// way to settle bonds that wallets still hold.
+  Future<void> ensureTakerBondsTable() async {
+    if (_connection == null) throw StateError('Database not connected.');
+    await _connection!.execute('''CREATE TABLE IF NOT EXISTS taker_bonds (
+      payment_hash TEXT PRIMARY KEY,
+      offer_id UUID NOT NULL REFERENCES offers(id),
+      taker_pubkey TEXT NOT NULL,
+      payment_system TEXT NOT NULL,
+      backend_type TEXT NOT NULL,
+      amount_sats BIGINT NOT NULL,
+      preimage TEXT NOT NULL,
+      invoice TEXT,
+      state TEXT NOT NULL,
+      reserve_params JSONB NOT NULL,
+      client_version TEXT,
+      refund_invoice TEXT,
+      refund_offer TEXT,
+      reason TEXT,
+      expires_at TIMESTAMPTZ NOT NULL,
+      held_at TIMESTAMPTZ,
+      decided_at TIMESTAMPTZ,
+      review_note TEXT,
+      review_requested_at TIMESTAMPTZ,
+      review_decided_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )''');
+    await _connection!.execute(
+        """CREATE UNIQUE INDEX IF NOT EXISTS idx_taker_bonds_one_pending
+      ON taker_bonds (offer_id, taker_pubkey) WHERE state = 'pending'""");
+    await _connection!
+        .execute('''CREATE INDEX IF NOT EXISTS idx_taker_bonds_state
+      ON taker_bonds (payment_system, state)''');
+    await _connection!
+        .execute('''CREATE INDEX IF NOT EXISTS idx_taker_bonds_expires
+      ON taker_bonds (payment_system, expires_at)''');
+    await _connection!
+        .execute('''CREATE INDEX IF NOT EXISTS idx_taker_bonds_taker
+      ON taker_bonds (taker_pubkey)''');
+    // Reservations a taker gave up or let run out, with or without a bond. The
+    // offer itself forgets its taker.
+    await _connection!.execute('''CREATE TABLE IF NOT EXISTS taker_abandonments (
+      id BIGSERIAL PRIMARY KEY,
+      offer_id UUID NOT NULL REFERENCES offers(id),
+      taker_pubkey TEXT NOT NULL,
+      bond_hash TEXT REFERENCES taker_bonds(payment_hash),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )''');
+    await _connection!
+        .execute('''CREATE INDEX IF NOT EXISTS idx_taker_abandonments_taker
+      ON taker_abandonments (taker_pubkey, created_at)''');
+  }
+
+  Future<void> _ensureSettingsTable() async {
+    await _connection!.execute('''CREATE TABLE IF NOT EXISTS coordinator_settings (
+      payment_system TEXT NOT NULL,
+      key TEXT NOT NULL,
+      value TEXT,
+      revision INTEGER NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (payment_system, key)
+    )''');
+  }
+
+  /// Null when the operator never changed this setting.
+  Future<StoredSetting?> getSetting(String paymentSystem, String key) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final rows = await _connection!.query('''
+      SELECT value, revision FROM coordinator_settings
+      WHERE payment_system = @market AND key = @key''', substitutionValues: {
+      'market': paymentSystem,
+      'key': key,
+    });
+    return rows.isEmpty
+        ? null
+        : StoredSetting(rows.single[0] as String?, rows.single[1] as int);
+  }
+
+  /// Null, without a change, unless [expectedRevision] is still current. It is
+  /// 0 for a setting that was never changed.
+  Future<StoredSetting?> saveSetting(
+      String paymentSystem, String key, String? value,
+      {required int expectedRevision}) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final values = {
+      'market': paymentSystem,
+      'key': key,
+      'value': value,
+      'expected': expectedRevision,
+    };
+    final rows = await _connection!.query(
+        expectedRevision == 0
+            ? '''INSERT INTO coordinator_settings
+                 (payment_system, key, value, revision)
+               VALUES (@market, @key, @value, @expected + 1)
+               ON CONFLICT DO NOTHING
+               RETURNING value, revision'''
+            : '''UPDATE coordinator_settings
+               SET value = @value, revision = revision + 1, updated_at = NOW()
+               WHERE payment_system = @market AND key = @key
+                 AND revision = @expected
+               RETURNING value, revision''',
+        substitutionValues: values);
+    return rows.isEmpty
+        ? null
+        : StoredSetting(rows.single[0] as String?, rows.single[1] as int);
+  }
+
+  /// False when [takerPubkey] has the track record that [trust] asks for, and
+  /// had no dispute in that time.
+  /// Disputes that the taker won, so that they were or are being paid, and those
+  /// ruled no-fault do not count.
+  ///
+  /// Abandoning a reservation starts the record over: only trades completed
+  /// after it count, unless the operator returned the bond in a review.
+  Future<bool> takerNeedsBond(String takerPubkey, TakerTrust trust) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final rows = await _connection!.query("""
+      SELECT COUNT(*) FILTER (WHERE completed) >= CAST(@trades AS INT)
+         AND COUNT(DISTINCT maker_pubkey) FILTER (WHERE completed)
+           >= CAST(@makers AS INT)
+         AND COUNT(*) FILTER (WHERE disputed) = 0
+      FROM (
+        SELECT maker_pubkey,
+          status = 'takerPaid'
+            AND taker_paid_at > GREATEST(since, (
+              SELECT MAX(a.created_at) FROM taker_abandonments AS a
+              LEFT JOIN taker_bonds AS b ON b.payment_hash = a.bond_hash
+              WHERE a.taker_pubkey = @taker
+                AND (b.review_decided_at IS NULL
+                  OR b.state NOT IN ('refundDue', 'refunding', 'refunded'))
+            )) AS completed,
+          dispute_at > since
+            AND status NOT IN ('payingTaker', 'takerPaymentFailed', 'takerPaid')
+            AND NOT EXISTS (
+              SELECT 1 FROM offer_state_history AS h
+              WHERE h.offer_id = o.id AND h.event = 'resolve_dispute_no_fault')
+            AS disputed
+        FROM offers AS o,
+          (SELECT NOW() - make_interval(days => CAST(@days AS INT)) AS since)
+            AS span
+        WHERE taker_pubkey = @taker
+      ) AS recent""", substitutionValues: {
+      'taker': takerPubkey,
+      'trades': trust.trades,
+      'makers': trust.makers,
+      'days': trust.days,
+    });
+    return rows.single[0] != true;
+  }
+
+  /// Whether [takerPubkey] still has to do their part on some offer.
+  Future<bool> takerHasOpenReservation(String takerPubkey) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final rows = await _connection!.query('''SELECT 1 FROM offers
+      WHERE taker_pubkey = @taker
+        AND status = ANY(CAST(@states AS TEXT[])) LIMIT 1''',
+        substitutionValues: {
+          'taker': takerPubkey,
+          'states': openReservationStates,
+        });
+    return rows.isNotEmpty;
+  }
+
+  /// False, without storing it, when there are already [maxUnpaid] bonds that
+  /// were never paid and expire after [unpaidSince].
+  Future<bool> createTakerBond(TakerBond bond,
+      {required int maxUnpaid, required DateTime unpaidSince}) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final result = await _connection!.query('''INSERT INTO taker_bonds
+        (payment_hash, offer_id, taker_pubkey, payment_system, backend_type,
+         amount_sats, preimage, invoice, state, reserve_params, client_version,
+         expires_at)
+      SELECT @hash, @offer, @taker, @market, @backend, @amount, @preimage,
+        @invoice, @state, @params::jsonb, @client, @expires
+      WHERE (SELECT COUNT(*) FROM taker_bonds
+        WHERE payment_system = @market AND held_at IS NULL
+          AND expires_at > @unpaid_since
+          AND expires_at < @unpaid_until) < @max_unpaid''', substitutionValues: {
+      'unpaid_since': unpaidSince.toUtc(),
+      // Ignores rows from a time when the clock was wrong.
+      'unpaid_until': bond.expiresAt.toUtc().add(const Duration(minutes: 1)),
+      'max_unpaid': maxUnpaid,
+      'hash': bond.paymentHash,
+      'offer': bond.offerId,
+      'taker': bond.takerPubkey,
+      'market': bond.paymentSystem,
+      'backend': bond.backendType,
+      'amount': bond.amountSats,
+      'preimage': bond.preimage,
+      'invoice': bond.invoice,
+      'state': bond.state.name,
+      'params': jsonEncode(bond.reserveParams),
+      'client': bond.clientVersion,
+      'expires': bond.expiresAt.toUtc(),
+    });
+    return result.affectedRowCount == 1;
+  }
+
+  /// Paid bonds of [taker] whose outcome is open or can still change: those
+  /// owed back first, then the newest. Of the kept ones, only those decided
+  /// after [keptAfter].
+  Future<List<TakerBond>> getUnsettledTakerBonds(
+      String paymentSystem, String taker,
+      {required DateTime keptAfter, required int limit}) async {
+    final bonds = await _queryTakerBonds('''payment_system = @market
+        AND taker_pubkey = @taker AND held_at IS NOT NULL
+        AND (state IN ('held', 'securing', 'secured', 'forfeiting', 'inReview',
+            'refundDue', 'refunding')
+          OR state = 'forfeited' AND review_requested_at IS NULL
+            AND decided_at > @kept_after)''', {
+      'market': paymentSystem,
+      'taker': taker,
+      'kept_after': keptAfter.toUtc(),
+    });
+    const owed = {TakerBondState.refundDue, TakerBondState.refunding};
+    return [
+      ...bonds.where((b) => owed.contains(b.state)),
+      ...bonds.where((b) => !owed.contains(b.state)),
+    ].take(limit).toList();
+  }
+
+  Future<void> saveTakerBondInvoice(String paymentHash, String invoice) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    await _connection!.execute(
+        'UPDATE taker_bonds SET invoice = @invoice WHERE payment_hash = @hash',
+        substitutionValues: {'hash': paymentHash, 'invoice': invoice});
+  }
+
+  /// Compare-and-set on the bond state. Returns false when the bond is no
+  /// longer in [from], i.e. somebody else already decided.
+  Future<bool> moveTakerBond(
+    String paymentHash, {
+    required TakerBondState from,
+    required TakerBondState to,
+    String? reason,
+    String? refundInvoice,
+    String? refundOffer,
+  }) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final setsRefund = refundInvoice != null || refundOffer != null;
+    final result = await _connection!.query('''UPDATE taker_bonds SET
+        state = @to, updated_at = NOW()
+        ${reason == null ? '' : ', reason = @reason'}
+        ${setsRefund ? ', refund_invoice = @refund_invoice, refund_offer = @refund_offer' : ''}
+      WHERE payment_hash = @hash AND state = @from''', substitutionValues: {
+      'hash': paymentHash,
+      'from': from.name,
+      'to': to.name,
+      if (reason != null) 'reason': reason,
+      if (setsRefund) 'refund_invoice': refundInvoice,
+      if (setsRefund) 'refund_offer': refundOffer,
+    });
+    return result.affectedRowCount == 1;
+  }
+
+  Future<TakerBond?> getTakerBond(String paymentHash) async =>
+      (await _queryTakerBonds('payment_hash = @hash', {'hash': paymentHash}))
+          .firstOrNull;
+
+  /// Newest first; every taker's when [takerPubkey] is null.
+  Future<List<TakerBond>> getTakerBondsForOffer(String offerId,
+          {String? takerPubkey}) =>
+      _queryTakerBonds(
+          'offer_id = @offer'
+          '${takerPubkey == null ? '' : ' AND taker_pubkey = @taker'}',
+          {
+            'offer': offerId,
+            if (takerPubkey != null) 'taker': takerPubkey,
+          });
+
+  Future<List<TakerBond>> getPendingTakerBonds(
+          String paymentSystem, String takerPubkey) =>
+      _queryTakerBonds(
+          "payment_system = @market AND taker_pubkey = @taker "
+          "AND state = 'pending'",
+          {'market': paymentSystem, 'taker': takerPubkey});
+
+  /// Bonds with a wallet call to make or to watch.
+  Future<List<TakerBond>> getOpenTakerBonds(String paymentSystem) =>
+      _queryTakerBonds(
+          'payment_system = @market AND state = ANY(CAST(@states AS TEXT[]))', {
+        'market': paymentSystem,
+        'states': [for (final s in TakerBondState.open) s.name],
+      });
+
+  Future<List<TakerBond>> _queryTakerBonds(
+      String where, Map<String, dynamic> values) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final rows = await _connection!.query(
+        'SELECT * FROM taker_bonds WHERE $where ORDER BY created_at DESC',
+        substitutionValues: values);
+    return [
+      for (final row in rows.map((r) => r.toColumnMap()))
+        TakerBond(
+          paymentHash: row['payment_hash'] as String,
+          offerId: row['offer_id'].toString(),
+          takerPubkey: row['taker_pubkey'] as String,
+          paymentSystem: row['payment_system'] as String,
+          backendType: row['backend_type'] as String,
+          amountSats: row['amount_sats'] as int,
+          preimage: row['preimage'] as String,
+          updatedAt: (row['updated_at'] as DateTime).toUtc(),
+          invoice: row['invoice'] as String?,
+          state: TakerBondState.values.byName(row['state'] as String),
+          reserveParams: Map<String, dynamic>.from(row['reserve_params'] as Map),
+          clientVersion: row['client_version'] as String?,
+          refundInvoice: row['refund_invoice'] as String?,
+          refundOffer: row['refund_offer'] as String?,
+          reason: row['reason'] as String?,
+          expiresAt: (row['expires_at'] as DateTime).toUtc(),
+          heldAt: (row['held_at'] as DateTime?)?.toUtc(),
+          decidedAt: (row['decided_at'] as DateTime?)?.toUtc(),
+          reviewNote: row['review_note'] as String?,
+          reviewRequestedAt: (row['review_requested_at'] as DateTime?)?.toUtc(),
+          reviewDecidedAt: (row['review_decided_at'] as DateTime?)?.toUtc(),
+        ),
+    ];
+  }
+
+  /// Reopens a kept bond for the operator. False when it is not kept, or was
+  /// reviewed before.
+  Future<bool> openTakerBondReview(String paymentHash, String note) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final result = await _connection!.query('''UPDATE taker_bonds SET
+        state = 'inReview', review_note = @note, review_requested_at = NOW(),
+        updated_at = NOW()
+      WHERE payment_hash = @hash AND state = 'forfeited'
+        AND review_requested_at IS NULL''', substitutionValues: {
+      'hash': paymentHash,
+      'note': note,
+    });
+    return result.affectedRowCount == 1;
+  }
+
+  /// The operator's ruling. False when the review is not open any more.
+  Future<bool> closeTakerBondReview(String paymentHash,
+      {required bool returnBond}) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final result = await _connection!.query('''UPDATE taker_bonds SET
+        state = @to, reason = @reason, review_decided_at = NOW(),
+        updated_at = NOW()
+      WHERE payment_hash = @hash AND state = 'inReview' ''', substitutionValues: {
+      'hash': paymentHash,
+      'to': returnBond ? 'refundDue' : 'forfeited',
+      'reason': returnBond ? 'returned after review' : 'kept after review',
+    });
+    return result.affectedRowCount == 1;
+  }
+
+  /// Ends reviews that were requested before [cutoff] without a ruling.
+  Future<int> expireTakerBondReviews(
+      String paymentSystem, DateTime cutoff) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final result = await _connection!.query('''UPDATE taker_bonds SET
+        state = 'forfeited', reason = 'review ended without a ruling',
+        review_decided_at = NOW(), updated_at = NOW()
+      WHERE payment_system = @market AND state = 'inReview'
+        AND review_requested_at < @cutoff''', substitutionValues: {
+      'market': paymentSystem,
+      'cutoff': cutoff.toUtc(),
+    });
+    return result.affectedRowCount;
+  }
+
+  /// Open reviews, oldest first.
+  Future<List<TakerBond>> getTakerBondReviews(String paymentSystem) async {
+    final bonds = await _queryTakerBonds(
+        "payment_system = @market AND state = 'inReview'",
+        {'market': paymentSystem});
+    return bonds
+      ..sort((a, b) => a.reviewRequestedAt!.compareTo(b.reviewRequestedAt!));
+  }
+
+  /// What this coordinator knows about a taker, for judging a review.
+  Future<Map<String, int>> getTakerBondRecord(String takerPubkey) async {
+    if (_connection == null) throw StateError('Database not connected.');
+    final row = (await _connection!.query('''SELECT
+        (SELECT COUNT(*) FROM offers
+          WHERE taker_pubkey = @taker AND status = 'takerPaid'),
+        COUNT(*) FILTER (WHERE held_at IS NOT NULL),
+        COUNT(*) FILTER (WHERE state IN ('forfeiting', 'forfeited')),
+        COUNT(*) FILTER (WHERE review_requested_at IS NOT NULL),
+        COUNT(*) FILTER (WHERE review_decided_at IS NOT NULL
+          AND state IN ('refundDue', 'refunding', 'refunded'))
+      FROM taker_bonds WHERE taker_pubkey = @taker''',
+            substitutionValues: {'taker': takerPubkey}))
+        .single;
+    return {
+      'completed_trades': row[0] as int,
+      'deposits': row[1] as int,
+      'deposits_kept': row[2] as int,
+      'reviews': row[3] as int,
+      'reviews_returned': row[4] as int,
+    };
+  }
+
+  /// Purpose of the outgoing payment that refunds a bond, followed by its hash.
+  /// Such a payment depends on the bond, not on what happens to the offer.
+  static const String bondRefundPurpose = 'taker_bond_refund:';
+
+  /// SQL for the CTE that applies [decision] to the bond of the taker the offer
+  /// had before the update. Runs in the same statement as the offer update.
+  static String _bondDecisionCte(TakerBondDecision decision) {
+    final (to, from) = switch (decision) {
+      TakerBondDecision.secure => ("'securing'", "'held'"),
+      TakerBondDecision.release => (
+          "CASE WHEN b.state = 'secured' THEN 'refundDue' ELSE 'releasing' END",
+          "'held', 'securing', 'secured'"
+        ),
+      TakerBondDecision.forfeit => (
+          "CASE WHEN b.state = 'secured' THEN 'forfeited' ELSE 'forfeiting' END",
+          "'held', 'securing', 'secured'"
+        ),
+    };
+    return ''', bond AS (
+            UPDATE taker_bonds AS b
+            SET state = $to, reason = @bond_reason, decided_at = NOW(),
+              updated_at = NOW()
+            FROM updated
+            WHERE b.offer_id = @id AND b.taker_pubkey = updated.old_taker
+              AND b.state IN ($from)
+          )''';
   }
 
   Future<void> savePendingOfferIntent(PendingOfferIntent intent) async {
@@ -613,10 +1048,13 @@ class DatabaseService {
            settled_at = CASE WHEN @state = 'succeeded' THEN COALESCE(settled_at, @now) ELSE settled_at END
          WHERE id = @id AND revision = @expected_revision
            AND state NOT IN ('succeeded', 'failed')
-           AND (@state <> 'submitted' OR (state = 'prepared' AND EXISTS (
+           AND (@state <> 'submitted' OR (state = 'prepared' AND (EXISTS (
              SELECT 1 FROM offers o WHERE o.id = offer_id
                AND o.state_revision = offer_state_revision
-           )))
+           ) OR EXISTS (
+             SELECT 1 FROM taker_bonds b WHERE b.state = 'refunding'
+               AND purpose = '$bondRefundPurpose' || b.payment_hash
+           ))))
            AND @state <> 'prepared'
          RETURNING *''',
       substitutionValues: {
@@ -1121,6 +1559,10 @@ class DatabaseService {
   /// columns (used by revert-to-open and terminal transitions).
   /// [preserveCodeOnClear] keeps `blik_code` through such a clear — for flows
   /// where the code belongs to the maker (e.g. TWINT), not the taker.
+  /// [bondDecision] is applied to the previous taker's bond, and [holdBondHash]
+  /// marks a pending bond as held, both atomically with the offer update. So is
+  /// the note, with [abandoned], that the previous taker gave the offer up.
+  /// Assigning a taker fails while they have another open reservation.
   Future<bool> updateOfferRawStatusIfCurrent(
     String id,
     String newStatus, {
@@ -1149,6 +1591,9 @@ class DatabaseService {
     bool clearTakerFields = false,
     bool preserveCodeOnClear = false,
     StateTransitionMeta? transitionMeta,
+    TakerBondDecision? bondDecision,
+    String? holdBondHash,
+    bool abandoned = false,
   }) async {
     if (_connection == null) throw StateError('Database not connected.');
     if (takerInvoice != null && takerOffer != null) {
@@ -1279,42 +1724,81 @@ class DatabaseService {
       params['expected_taker_pubkey'] = expectedTakerPubkey;
       where.add('taker_pubkey = @expected_taker_pubkey');
     }
+    if (takerPubkey != null && openReservationStates.contains(newStatus)) {
+      params['open_reservation_states'] = openReservationStates;
+      where.add('''NOT EXISTS (SELECT 1 FROM offers AS other
+        WHERE other.taker_pubkey = @taker_pubkey AND other.id <> @id
+          AND other.status = ANY(CAST(@open_reservation_states AS TEXT[])))''');
+    }
 
-    // Keep the compare-and-set and its audit row in one SQL statement. If the
-    // history insert fails, PostgreSQL rolls back the offer update as well.
+    var bondCte = '';
+    if (bondDecision != null) {
+      bondCte = _bondDecisionCte(bondDecision);
+      params['bond_reason'] =
+          '${transitionMeta?.event ?? transitionMeta?.trigger ?? 'auto'}'
+          ' -> $newStatus';
+    } else if (holdBondHash != null) {
+      params['bond_hash'] = holdBondHash;
+      where.add("EXISTS (SELECT 1 FROM taker_bonds "
+          "WHERE payment_hash = @bond_hash AND state = 'pending')");
+      bondCte = """, bond AS (
+            UPDATE taker_bonds AS b
+            SET state = 'held', held_at = NOW(), updated_at = NOW()
+            FROM updated
+            WHERE b.payment_hash = @bond_hash AND b.state = 'pending'
+          )""";
+    }
+    if (abandoned) {
+      // Sees the bond as it was before this statement changes it.
+      bondCte += """, abandonment AS (
+            INSERT INTO taker_abandonments (offer_id, taker_pubkey, bond_hash)
+            SELECT @id, old_taker, (
+              SELECT payment_hash FROM taker_bonds
+              WHERE offer_id = @id AND taker_pubkey = old_taker
+                AND state = 'held' LIMIT 1)
+            FROM updated WHERE old_taker IS NOT NULL
+          )""";
+    }
+
+    // Keep the compare-and-set, its audit row and the bond decision in one SQL
+    // statement: if one part fails, PostgreSQL rolls back all of them.
     // The CTE also captures from_state from the same statement snapshot, so a
     // concurrent decision cannot create a misleading audit entry.
-    if (recordStateHistory) {
+    if (recordStateHistory || bondCte.isNotEmpty) {
       final meta = transitionMeta ?? StateTransitionMeta.auto;
-      params.addAll({
-        'history_trigger': meta.trigger,
-        'history_event': meta.event,
-        'history_actor': meta.actor,
-        'history_actor_pubkey': meta.actorPubkey,
-        'history_metadata': meta.extra == null ? null : jsonEncode(meta.extra),
-      });
+      if (recordStateHistory) {
+        params.addAll({
+          'history_trigger': meta.trigger,
+          'history_event': meta.event,
+          'history_actor': meta.actor,
+          'history_actor_pubkey': meta.actorPubkey,
+          'history_metadata':
+              meta.extra == null ? null : jsonEncode(meta.extra),
+        });
+      }
       final result = await _connection!.query(
-        '''
+        """
           WITH updated AS (
             UPDATE offers AS o SET ${set.join(', ')}
             FROM (
-              SELECT status AS old_status FROM offers WHERE id = @id
+              SELECT status AS old_status, taker_pubkey AS old_taker
+              FROM offers WHERE id = @id
             ) AS prev
             WHERE ${where.join(' AND ')}
-            RETURNING prev.old_status
-          )
-          INSERT INTO offer_state_history
+            RETURNING prev.old_status, prev.old_taker
+          )$bondCte
+          ${recordStateHistory ? """INSERT INTO offer_state_history
             (offer_id, from_state, to_state, trigger_type, event, actor, actor_pubkey, metadata)
           SELECT
             @id, old_status, @status, @history_trigger, @history_event,
             @history_actor, @history_actor_pubkey,
             CAST(@history_metadata AS JSONB)
           FROM updated
-          RETURNING 1
-        ''',
+          RETURNING 1""" : 'SELECT 1 FROM updated'}
+        """,
         substitutionValues: params,
       );
-      return result.affectedRowCount == 1;
+      return result.length == 1;
     }
     final result = await _connection!.query(
       'UPDATE offers SET ${set.join(', ')} WHERE ${where.join(' AND ')}',

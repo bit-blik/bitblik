@@ -110,12 +110,57 @@ provider short name.
 - push new tag to github with the version number
 - wait for github action to build the apk and upload it to the releases page
 - adjust github release changelog/what's new
-- publish to zapstore `SIGN_WITH=<nsec> zsp publish`
+- publish to Zapstore and the nostr repository, see [nostr releases](#nostr-releases)
 
 ## Web
 
 - Docker image uses `packages/app/Dockerfile`; root-hosted deployments keep
   default `WEB_BASE_HREF=/`.
+
+## nostr releases
+
+`tool/nostr_release.sh`, in the repository root, publishes what a finished GitHub
+release contains. It builds nothing.
+
+| Command | Publishes |
+| --- | --- |
+| `tool/nostr_release.sh apps 0.12.0` | the Android apps of all four flavors, to Zapstore and the nostr repository |
+| `tool/nostr_release.sh web 0.12.0` | the web app Docker images of all four flavors |
+| `tool/nostr_release.sh coordinator 0.14.0` | the coordinator Docker image |
+
+Add flavors to publish only those: `tool/nostr_release.sh apps 0.12.0 bitway veksli`.
+Add `--dry-run` to download and check everything and see what would be published.
+
+It needs [`ngit`](https://ngit.dev) 3.3 or newer, `jq` and `curl`, plus
+[`zsp`](https://github.com/zapstore/zsp) for the apps and `skopeo` or Docker for
+the images. Fetch the release tag first: `git fetch origin tag v0.12.0`.
+
+**Signing.** By default ngit signs with the account it has saved for the project
+key; add it once with `ngit account login`. Otherwise pass `--nsec-file` or
+`--nbunksec-file` with a file only you can read. Any other key is refused.
+
+**Apps.** Before anything is published, every APK must have the right package,
+version and signing certificate. The release links to the APK on GitHub. Do not
+also run `zsp publish` for the same version: the two would replace each other.
+
+**Images.** The files go to the servers in `BLOSSOM_SERVERS` (space separated;
+the default is in the script). Each server has its own size limit, and the
+largest coordinator file is over 100 MB. The result says how many files each
+server took; one full copy is enough. Users then run, for example:
+
+```bash
+docker pull ncontainer.io/npub1k3g092rlzvn7nftz3jte9pkx63zp705nh78r6hjpjm55fjg7r2cqx8stj3/coordinator:0.14.0
+docker pull ncontainer.io/npub1k3g092rlzvn7nftz3jte9pkx63zp705nh78r6hjpjm55fjg7r2cqx8stj3/app-web:0.12.0-bitblik
+```
+
+`coordinator:latest` and `app-web:<flavor>` follow the newest published version.
+A pre-release such as `0.15.0-rc1` does not move them and goes to the `beta`
+channel.
+
+If a run fails halfway, run the same command again. A release that is already on
+nostr is left as it is.
+
+Tests: `python3 -m unittest discover -s tool -p 'test_*.py'`
 
 ## nsite
 

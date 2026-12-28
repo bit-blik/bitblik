@@ -3,6 +3,10 @@
 # This file intentionally has no top-level `id`; it is a state fragment meant
 # to be merged into a root flow definition via `imports:`.
 
+# `bond:` on a state says what entering it does to the taker's bond: `release`
+# gives it back, `forfeit` keeps it, `secure` collects it so that it cannot
+# expire while a dispute is open.
+
 states:
   makerConfirmed:
     nip69: in-progress
@@ -18,6 +22,7 @@ states:
 
   settled:
     nip69: in-progress
+    bond: release
     description: Hold invoice settled. Proceeding into the payout attempt.
     transitions:
       - on: auto
@@ -26,6 +31,7 @@ states:
 
   payingTaker:
     nip69: in-progress
+    bond: release
     description: Sending the Lightning payout to the taker.
     do: [send_payment]
     transitions:
@@ -54,6 +60,7 @@ states:
 
   cancelled:
     nip69: canceled
+    bond: forfeit
     description: Offer cancelled without a completed trade or maker refund.
     terminal: true
 
@@ -72,6 +79,7 @@ states:
 
   securingDispute:
     nip69: dispute
+    bond: secure
     description: Dispute committed. Securing the hold invoice at the coordinator.
     do: [settle_offer_funds]
     transitions:
@@ -81,6 +89,7 @@ states:
 
   dispute:
     nip69: dispute
+    bond: secure
     description: >
       Formal dispute. The hold invoice is secured by the coordinator, unless the
       wallet had already returned it to the maker (settled_at is empty then). The
@@ -99,9 +108,17 @@ states:
         do: []
         to: payingTaker
         reason: Coordinator ruled for the taker.
+      - on: resolve_dispute_no_fault
+        by: coordinator
+        # The bond goes back whether or not there is a hold left to refund.
+        do: [release_bond, require_secured_hold]
+        to: refundingMaker
+        on_fail: cancelled
+        reason: Coordinator found nobody at fault; the maker is refunded and the taker's bond returned.
 
   refundingMaker:
     nip69: dispute
+    bond: forfeit
     description: Maker refund ruling committed. Awaiting a valid exact-amount payout invoice.
     transitions:
       - on: submit_maker_refund_invoice

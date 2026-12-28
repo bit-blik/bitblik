@@ -1,3 +1,5 @@
+import 'rpc_exception.dart';
+
 /// Durable, maker-scoped identity for one invoice-creation attempt.
 /// Retained after pending intent cleanup so an old request cannot create again.
 class OfferInitiationReceipt {
@@ -18,11 +20,6 @@ class OfferInitiationReceipt {
       : {...quote, 'paymentHash': paymentHash, 'holdInvoice': holdInvoice};
 }
 
-class OfferInitiationException implements Exception {
-  final String code;
-  final String message;
-  const OfferInitiationException(this.code, this.message);
-
-  @override
-  String toString() => message;
+class OfferInitiationException extends RpcException {
+  const OfferInitiationException(super.code, super.message);
 }

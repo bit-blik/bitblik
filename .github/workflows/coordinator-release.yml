@@ -1,0 +1,98 @@
+name: Coordinator release
+
+# Separate from the app: push a tag such as coordinator-v0.14.0 to test and
+# build that commit, publish its Docker image and create a GitHub release.
+# See packages/coordinator/RELEASE.md.
+on:
+  push:
+    tags:
+      - coordinator-v[0-9]+.[0-9]+.[0-9]+
+      - coordinator-v[0-9]+.[0-9]+.[0-9]+-*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  # Fails before anything is published.
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check version and changelog
+        id: check
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#coordinator-v}"
+          pubspec="$(sed -nE 's/^version:[[:space:]]*([^[:space:]]+).*/\1/p' packages/coordinator/pubspec.yaml | head -n1)"
+          if [ "$version" != "$pubspec" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $pubspec in packages/coordinator/pubspec.yaml."
+            exit 1
+          fi
+
+          # A pre-release such as 0.14.0-rc1 uses the section of 0.14.0.
+          awk -v heading="## [${version%%-*}]" '
+            index($0, "## [") == 1 { found = (index($0, heading) == 1); next }
+            found
+          ' packages/coordinator/CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::packages/coordinator/CHANGELOG.md has no entry for ${version%%-*}."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coordinator-release-notes
+          path: notes.md
+
+  image:
+    needs: verify
+    uses: ./.github/workflows/coordinator-build.yml
+    with:
+      release_version: ${{ needs.verify.outputs.version }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+  publish:
+    needs: [verify, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coordinator-release-notes
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/coordinator
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          {
+            printf '\n## Docker image\n\n```\n%s:%s\n```\n\n' "$IMAGE" "$VERSION"
+            printf 'Pinned to this exact build: `%s@%s`\n' "$IMAGE" "$DIGEST"
+          } >> notes.md
+
+          # Never "latest": the CLI install commands download from the latest
+          # release, and that has to stay an app release.
+          options=(--title "Coordinator v$VERSION" --notes-file notes.md --latest=false)
+          if [[ "$VERSION" == *-* ]]; then options+=(--prerelease); fi
+
+          # When the job is run again, the release may exist already.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" "${options[@]}"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag "${options[@]}"
+          fi

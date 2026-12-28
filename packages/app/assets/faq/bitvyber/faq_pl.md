@@ -94,7 +94,7 @@ Maker blokuje Bitcoiny **zanim** otrzyma kod:
 
 Ponieważ taker musi w sporze dostarczyć weryfikowalny dowód, nie ma realnej drogi, by oszukać makera.
 
-> **Uwaga:** planowany jest system kaucji (bond) dla takerów, karzący za marnowanie czasu koordynatora.
+> **Kaucja dla nowych takerów:** koordynator może wymagać niewielkiej zwrotnej kaucji (domyślnie 5%), zanim rezerwacja zacznie obowiązywać. Odzyskasz ją po udanej transakcji. Stracisz ją, jeśli anulujesz, przekroczysz czas lub przegrasz spór. Jeśli Twój kod został odrzucony nie z Twojej winy, możesz w ciągu 24 godzin poprosić koordynatora o sprawdzenie. Nie potrzebują jej takerzy z dobrą historią u tego koordynatora. W ustawieniach możesz włączyć jej automatyczne opłacanie.
 
 #### Co motywuje koordynatora do uczciwości?
 

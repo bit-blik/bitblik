@@ -72,6 +72,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$relays$pl relays = _Translations$relays$pl._(_root);
 	@override late final _Translations$offerNotifications$pl offerNotifications = _Translations$offerNotifications$pl._(_root);
 	@override late final _Translations$altstore$pl altstore = _Translations$altstore$pl._(_root);
+	@override late final _Translations$takerBond$pl takerBond = _Translations$takerBond$pl._(_root);
 }
 
 // Path: app
@@ -539,6 +540,67 @@ class _Translations$altstore$pl extends Translations$altstore$en {
 	@override String step2Button({required Object app}) => 'Zainstaluj ${app}';
 	@override String get step2Fallback => 'Nie działa? Wklej źródło do AltStore';
 	@override String approvalNotice({required Object app, required Object paymentSystem}) => '${app} czeka na zatwierdzenie przez Apple dla iOS. W międzyczasie zainstaluj BitBlik: ten sam kod obsługuje ${paymentSystem}. Zmień kraj/system płatności w Ustawieniach.';
+}
+
+// Path: takerBond
+class _Translations$takerBond$pl extends Translations$takerBond$en {
+	_Translations$takerBond$pl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Wymagana kaucja';
+	@override String get why => 'Zablokuj niewielką kaucję, aby zarezerwować tę ofertę. Przy dobrej historii u tego koordynatora nie będzie już potrzebna.';
+	@override String get returned => 'Odzyskasz ją po udanej transakcji.';
+	@override String get lost => 'Stracisz ją, jeśli anulujesz, przekroczysz czas lub przegrasz spór.';
+	@override String get ready => 'Gdy kaucja dotrze, oferta zostanie zarezerwowana i zacznie biec czas. Przygotuj aplikację bankową.';
+	@override String payWith({required Object wallet}) => 'Zapłać z ${wallet}';
+	@override String get paying => 'Płacenie…';
+	@override String get autoPay => 'Płać kaucje automatycznie';
+	@override String waiting({required Object time}) => 'Oczekiwanie na kaucję, zostało ${time}';
+	@override String get ended => 'Ta oferta nie jest już dostępna: minął czas lub ktoś był szybszy. Jeśli kaucja została zapłacona, wróci do Ciebie.';
+	@override String get takenTitle => 'Ktoś był szybszy';
+	@override String get takenBody => 'Inny taker zarezerwował tę ofertę przed Tobą.';
+	@override String get timeUpTitle => 'Czas minął';
+	@override String get timeUpBody => 'Kaucja nie dotarła na czas, więc oferta nie została zarezerwowana.';
+	@override String get closedTitle => 'Oferta zamknięta';
+	@override String get closedBody => 'Ta oferta nie jest już dostępna.';
+	@override String get ifPaid => 'Prośba o kaucję została anulowana. Jeśli kaucja została już zapłacona, saty automatycznie wrócą do Twojego portfela.';
+	@override String get fasterHint => 'Chcesz być szybciej następnym razem? Pozwól aplikacji płacić kaucje automatycznie z podłączonego portfela.';
+	@override String get fasterSetUp => 'Ustaw automatyczną płatność';
+	@override late final _Translations$takerBond$result$pl result = _Translations$takerBond$result$pl._(_root);
+	@override String get back => 'Wróć do ofert';
+	@override String get noWallet => 'Brak podłączonego portfela, który może płacić. Podłącz portfel lub zapłać z innej aplikacji.';
+	@override String paymentFailed({required Object details}) => 'Płatność się nie powiodła: ${details}';
+	@override String get settingsTitle => 'Kaucja takera';
+	@override String get settingsIntro => 'Koordynatorzy mogą wymagać od takerów zwrotnej kaucji przed rezerwacją oferty.';
+	@override String autoPayDescription({required Object percent}) => 'Rezerwacja oferty od razu płaci kaucję, bez pytania. Przy kaucji powyżej ${percent}% oferty aplikacja zawsze zapyta.';
+	@override String get payFrom => 'Płać z';
+	@override String get defaultWallet => 'Domyślny portfel do płatności';
+	@override String loseTitle({required Object amount}) => 'Stracisz ${amount}';
+	@override String get loseBody => 'Jeśli teraz opuścisz tę ofertę, koordynator zatrzyma Twoją kaucję.';
+	@override String get loseReview => 'Jeśli kod nie zadziałał nie z Twojej winy, możesz anulować i poprosić koordynatora o sprawdzenie. Człowiek zdecyduje wtedy, czy odzyskasz kaucję.';
+	@override String get stay => 'Zostań przy ofercie';
+	@override String get cancelAndReview => 'Anuluj i poproś o sprawdzenie';
+	@override String get cancelAndLose => 'Anuluj i strać kaucję';
+	@override String noticeKept({required Object amount}) => 'Twoja kaucja ${amount} została zatrzymana. Poproś o sprawdzenie';
+	@override String noticeInReview({required Object amount}) => 'Twoja kaucja ${amount} jest sprawdzana';
+	@override String noticeReturning({required Object amount}) => 'Twoja kaucja ${amount} jest zwracana';
+	@override String get reviewTitle => 'Sprawdzenie kaucji';
+	@override String get reviewIntro => 'Wyjaśnij, co się stało. Koordynator przeczyta to i zdecyduje, czy zwrócić kaucję. Możesz poprosić tylko raz. Po wysłaniu możesz dodać zrzuty ekranu.';
+	@override String get reviewHint => 'Co się stało?';
+	@override String get reviewSend => 'Wyślij';
+	@override String reviewWaiting({required Object date}) => 'Koordynator zdecyduje do ${date}. Jeśli nie, kaucja pozostanie zatrzymana. Dodaj poniżej zrzut ekranu z kodem lub błędem i zaglądaj tu, czy nie ma pytań.';
+	@override String get reviewReturned => 'Koordynator zwraca Ci kaucję. Aplikacja odbierze ją do Twojego portfela; do tego czasu jej nie odinstalowuj.';
+	@override String get reviewOver => 'Nic więcej nie trzeba robić. Ta kaucja jest rozliczona.';
+	@override String get makerNoteTitle => 'Kod nie zadziałał?';
+	@override String get makerNoteHint => 'Co się stało? (opcjonalnie)';
+	@override String get makerNoteHelp => 'Widzi to tylko koordynator. Pomaga, gdy taker prosi o zwrot kaucji.';
+	@override String get makerNoteConfirm => 'Tak, jest nieprawidłowy';
+	@override String get autoPayHint => 'Następnym razem szybciej: kaucja zostanie opłacona od razu przy rezerwacji. Po udanej transakcji wróci do tego portfela.';
+	@override String get tipTitle => 'Następnym razem szybciej';
+	@override String get tipConnect => 'Podłącz portfel, który może płacić, a aplikacja opłaci kaucję za Ciebie, gdy tylko dotkniesz rezerwacji. Bez skanowania kodów i z mniejszym ryzykiem, że ktoś Cię wyprzedzi.';
+	@override String get tipSetUp => 'Skonfiguruj teraz (zamyka tę kaucję)';
 }
 
 // Path: common.buttons
@@ -2220,6 +2282,31 @@ class _Translations$offerNotifications$takerPaid$pl extends Translations$offerNo
 	@override String get body => 'Twoja płatność Lightning została wysłana.';
 }
 
+// Path: takerBond.result
+class _Translations$takerBond$result$pl extends Translations$takerBond$result$en {
+	_Translations$takerBond$result$pl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Kaucja';
+	@override String get held => 'zablokowana';
+	@override String get heldInfo => 'Odzyskasz ją po udanej transakcji.';
+	@override String get returning => 'zwracana';
+	@override String get returningInfo => 'Jest w drodze do Ciebie.';
+	@override String get returned => 'zwrócona';
+	@override String get returnedInfo => 'Kaucja do Ciebie wróciła. Niektóre portfele pokazują to z opóźnieniem.';
+	@override String get dispute => 'w sporze';
+	@override String get disputeInfo => 'Koordynator trzyma ją do rozstrzygnięcia sporu.';
+	@override String get inReview => 'sprawdzana';
+	@override String get inReviewInfo => 'Koordynator decyduje, czy ją odzyskasz.';
+	@override String get kept => 'zatrzymana';
+	@override String get keptInfo => 'Koordynator ją zatrzymał z powodu anulowania, przekroczenia czasu lub przegranego sporu.';
+	@override String get keptReviewableInfo => 'Koordynator ją zatrzymał z powodu anulowania lub przekroczenia czasu. Jeśli to nie Twoja wina, możesz poprosić o sprawdzenie.';
+	@override String get keptAfterReviewInfo => 'Koordynator ją zatrzymał, także po sprawdzeniu.';
+	@override String get askReview => 'Poproś o sprawdzenie';
+}
+
 // Path: offers.details.categories
 class _Translations$offers$details$categories$pl extends Translations$offers$details$categories$en {
 	_Translations$offers$details$categories$pl._(TranslationsPl root) : this._root = root, super.internal(root);
@@ -2796,7 +2883,7 @@ class _Translations$twint$flow$makerVerify$pl extends Translations$twint$flow$ma
 	@override String get title => 'Czy otrzymałeś płatność?';
 	@override String body({required Object amount, required Object code}) => 'Taker zgłasza, że zapłacił ${amount} na Twój kod ${code}.';
 	@override String get hint => 'Sprawdź status płatności u sprzedawcy (terminal w sklepie lub transakcja online). W razie wątpliwości poczekaj i sprawdź ponownie później, zanim podejmiesz decyzję.';
-	@override String get autoConfirms => 'Automatyczne potwierdzenie';
+	@override String get autoConfirms => 'Pozostały czas na odpowiedź';
 	@override String get confirmReceived => 'Potwierdź otrzymanie';
 	@override String get openDispute => 'Otwórz spór';
 }
@@ -2843,6 +2930,8 @@ class _Translations$twint$flow$takerWait$pl extends Translations$twint$flow$take
 	@override String body({required Object code}) => 'Maker sprawdza, czy Twoja płatność ${code} dotarła do jego sprzedawcy. Musi potwierdzić otrzymanie lub otworzyć spór.';
 	@override String get info => 'Jeśli maker nie podejmie działania przed upływem czasu, płatność potwierdzi się automatycznie, a Ty otrzymasz swoje satsy.';
 	@override String get autoConfirms => 'Automatyczne potwierdzenie';
+	@override String get makerAnswers => 'Pozostały czas na odpowiedź makera';
+	@override String get infoDeposit => 'Jeśli maker nie odpowie przed upływem czasu, koordynator sprawdzi płatność i zdecyduje. Zachowaj jej zrzut ekranu.';
 }
 
 // Path: twint.flow.takerExpired
@@ -3904,7 +3993,7 @@ extension on TranslationsPl {
 			'twint.flow.makerVerify.title' => 'Czy otrzymałeś płatność?',
 			'twint.flow.makerVerify.body' => ({required Object amount, required Object code}) => 'Taker zgłasza, że zapłacił ${amount} na Twój kod ${code}.',
 			'twint.flow.makerVerify.hint' => 'Sprawdź status płatności u sprzedawcy (terminal w sklepie lub transakcja online). W razie wątpliwości poczekaj i sprawdź ponownie później, zanim podejmiesz decyzję.',
-			'twint.flow.makerVerify.autoConfirms' => 'Automatyczne potwierdzenie',
+			'twint.flow.makerVerify.autoConfirms' => 'Pozostały czas na odpowiedź',
 			'twint.flow.makerVerify.confirmReceived' => 'Potwierdź otrzymanie',
 			'twint.flow.makerVerify.openDispute' => 'Otwórz spór',
 			'twint.flow.makerRecode.title' => 'Oferta wygasła',
@@ -3924,6 +4013,8 @@ extension on TranslationsPl {
 			'twint.flow.takerWait.body' => ({required Object code}) => 'Maker sprawdza, czy Twoja płatność ${code} dotarła do jego sprzedawcy. Musi potwierdzić otrzymanie lub otworzyć spór.',
 			'twint.flow.takerWait.info' => 'Jeśli maker nie podejmie działania przed upływem czasu, płatność potwierdzi się automatycznie, a Ty otrzymasz swoje satsy.',
 			'twint.flow.takerWait.autoConfirms' => 'Automatyczne potwierdzenie',
+			'twint.flow.takerWait.makerAnswers' => 'Pozostały czas na odpowiedź makera',
+			'twint.flow.takerWait.infoDeposit' => 'Jeśli maker nie odpowie przed upływem czasu, koordynator sprawdzi płatność i zdecyduje. Zachowaj jej zrzut ekranu.',
 			'twint.flow.takerExpired.title' => ({required Object code}) => '${code} prawdopodobnie wygasł',
 			'twint.flow.takerExpired.warning' => ({required Object code}) => 'Kod ${code} prawdopodobnie już wygasł. Musisz teraz podjąć ważną decyzję — wybierz rozważnie.',
 			'twint.flow.takerExpired.optionPaid' => ({required Object code}) => 'Jeśli ZAPŁACIŁEŚ kod ${code} w swojej aplikacji bankowej, oznacz go jako opłacony. To zobowiązuje Cię do tego twierdzenia: maker musi je potwierdzić, aby odblokować bitcoin, albo rozpocząć spór, w którym obie strony dostarczą koordynatorowi dowody.',
@@ -4289,6 +4380,73 @@ extension on TranslationsPl {
 			'altstore.step2Button' => ({required Object app}) => 'Zainstaluj ${app}',
 			'altstore.step2Fallback' => 'Nie działa? Wklej źródło do AltStore',
 			'altstore.approvalNotice' => ({required Object app, required Object paymentSystem}) => '${app} czeka na zatwierdzenie przez Apple dla iOS. W międzyczasie zainstaluj BitBlik: ten sam kod obsługuje ${paymentSystem}. Zmień kraj/system płatności w Ustawieniach.',
+			'takerBond.title' => 'Wymagana kaucja',
+			'takerBond.why' => 'Zablokuj niewielką kaucję, aby zarezerwować tę ofertę. Przy dobrej historii u tego koordynatora nie będzie już potrzebna.',
+			'takerBond.returned' => 'Odzyskasz ją po udanej transakcji.',
+			'takerBond.lost' => 'Stracisz ją, jeśli anulujesz, przekroczysz czas lub przegrasz spór.',
+			'takerBond.ready' => 'Gdy kaucja dotrze, oferta zostanie zarezerwowana i zacznie biec czas. Przygotuj aplikację bankową.',
+			'takerBond.payWith' => ({required Object wallet}) => 'Zapłać z ${wallet}',
+			'takerBond.paying' => 'Płacenie…',
+			'takerBond.autoPay' => 'Płać kaucje automatycznie',
+			'takerBond.waiting' => ({required Object time}) => 'Oczekiwanie na kaucję, zostało ${time}',
+			'takerBond.ended' => 'Ta oferta nie jest już dostępna: minął czas lub ktoś był szybszy. Jeśli kaucja została zapłacona, wróci do Ciebie.',
+			'takerBond.takenTitle' => 'Ktoś był szybszy',
+			'takerBond.takenBody' => 'Inny taker zarezerwował tę ofertę przed Tobą.',
+			'takerBond.timeUpTitle' => 'Czas minął',
+			'takerBond.timeUpBody' => 'Kaucja nie dotarła na czas, więc oferta nie została zarezerwowana.',
+			'takerBond.closedTitle' => 'Oferta zamknięta',
+			'takerBond.closedBody' => 'Ta oferta nie jest już dostępna.',
+			'takerBond.ifPaid' => 'Prośba o kaucję została anulowana. Jeśli kaucja została już zapłacona, saty automatycznie wrócą do Twojego portfela.',
+			'takerBond.fasterHint' => 'Chcesz być szybciej następnym razem? Pozwól aplikacji płacić kaucje automatycznie z podłączonego portfela.',
+			'takerBond.fasterSetUp' => 'Ustaw automatyczną płatność',
+			'takerBond.result.title' => 'Kaucja',
+			'takerBond.result.held' => 'zablokowana',
+			'takerBond.result.heldInfo' => 'Odzyskasz ją po udanej transakcji.',
+			'takerBond.result.returning' => 'zwracana',
+			'takerBond.result.returningInfo' => 'Jest w drodze do Ciebie.',
+			'takerBond.result.returned' => 'zwrócona',
+			'takerBond.result.returnedInfo' => 'Kaucja do Ciebie wróciła. Niektóre portfele pokazują to z opóźnieniem.',
+			'takerBond.result.dispute' => 'w sporze',
+			'takerBond.result.disputeInfo' => 'Koordynator trzyma ją do rozstrzygnięcia sporu.',
+			'takerBond.result.inReview' => 'sprawdzana',
+			'takerBond.result.inReviewInfo' => 'Koordynator decyduje, czy ją odzyskasz.',
+			'takerBond.result.kept' => 'zatrzymana',
+			'takerBond.result.keptInfo' => 'Koordynator ją zatrzymał z powodu anulowania, przekroczenia czasu lub przegranego sporu.',
+			'takerBond.result.keptReviewableInfo' => 'Koordynator ją zatrzymał z powodu anulowania lub przekroczenia czasu. Jeśli to nie Twoja wina, możesz poprosić o sprawdzenie.',
+			'takerBond.result.keptAfterReviewInfo' => 'Koordynator ją zatrzymał, także po sprawdzeniu.',
+			'takerBond.result.askReview' => 'Poproś o sprawdzenie',
+			'takerBond.back' => 'Wróć do ofert',
+			'takerBond.noWallet' => 'Brak podłączonego portfela, który może płacić. Podłącz portfel lub zapłać z innej aplikacji.',
+			'takerBond.paymentFailed' => ({required Object details}) => 'Płatność się nie powiodła: ${details}',
+			'takerBond.settingsTitle' => 'Kaucja takera',
+			'takerBond.settingsIntro' => 'Koordynatorzy mogą wymagać od takerów zwrotnej kaucji przed rezerwacją oferty.',
+			'takerBond.autoPayDescription' => ({required Object percent}) => 'Rezerwacja oferty od razu płaci kaucję, bez pytania. Przy kaucji powyżej ${percent}% oferty aplikacja zawsze zapyta.',
+			'takerBond.payFrom' => 'Płać z',
+			'takerBond.defaultWallet' => 'Domyślny portfel do płatności',
+			'takerBond.loseTitle' => ({required Object amount}) => 'Stracisz ${amount}',
+			'takerBond.loseBody' => 'Jeśli teraz opuścisz tę ofertę, koordynator zatrzyma Twoją kaucję.',
+			'takerBond.loseReview' => 'Jeśli kod nie zadziałał nie z Twojej winy, możesz anulować i poprosić koordynatora o sprawdzenie. Człowiek zdecyduje wtedy, czy odzyskasz kaucję.',
+			'takerBond.stay' => 'Zostań przy ofercie',
+			'takerBond.cancelAndReview' => 'Anuluj i poproś o sprawdzenie',
+			'takerBond.cancelAndLose' => 'Anuluj i strać kaucję',
+			'takerBond.noticeKept' => ({required Object amount}) => 'Twoja kaucja ${amount} została zatrzymana. Poproś o sprawdzenie',
+			'takerBond.noticeInReview' => ({required Object amount}) => 'Twoja kaucja ${amount} jest sprawdzana',
+			'takerBond.noticeReturning' => ({required Object amount}) => 'Twoja kaucja ${amount} jest zwracana',
+			'takerBond.reviewTitle' => 'Sprawdzenie kaucji',
+			'takerBond.reviewIntro' => 'Wyjaśnij, co się stało. Koordynator przeczyta to i zdecyduje, czy zwrócić kaucję. Możesz poprosić tylko raz. Po wysłaniu możesz dodać zrzuty ekranu.',
+			'takerBond.reviewHint' => 'Co się stało?',
+			'takerBond.reviewSend' => 'Wyślij',
+			'takerBond.reviewWaiting' => ({required Object date}) => 'Koordynator zdecyduje do ${date}. Jeśli nie, kaucja pozostanie zatrzymana. Dodaj poniżej zrzut ekranu z kodem lub błędem i zaglądaj tu, czy nie ma pytań.',
+			'takerBond.reviewReturned' => 'Koordynator zwraca Ci kaucję. Aplikacja odbierze ją do Twojego portfela; do tego czasu jej nie odinstalowuj.',
+			'takerBond.reviewOver' => 'Nic więcej nie trzeba robić. Ta kaucja jest rozliczona.',
+			'takerBond.makerNoteTitle' => 'Kod nie zadziałał?',
+			'takerBond.makerNoteHint' => 'Co się stało? (opcjonalnie)',
+			'takerBond.makerNoteHelp' => 'Widzi to tylko koordynator. Pomaga, gdy taker prosi o zwrot kaucji.',
+			'takerBond.makerNoteConfirm' => 'Tak, jest nieprawidłowy',
+			'takerBond.autoPayHint' => 'Następnym razem szybciej: kaucja zostanie opłacona od razu przy rezerwacji. Po udanej transakcji wróci do tego portfela.',
+			'takerBond.tipTitle' => 'Następnym razem szybciej',
+			'takerBond.tipConnect' => 'Podłącz portfel, który może płacić, a aplikacja opłaci kaucję za Ciebie, gdy tylko dotkniesz rezerwacji. Bez skanowania kodów i z mniejszym ryzykiem, że ktoś Cię wyprzedzi.',
+			'takerBond.tipSetUp' => 'Skonfiguruj teraz (zamyka tę kaucję)',
 			_ => null,
 		};
 	}

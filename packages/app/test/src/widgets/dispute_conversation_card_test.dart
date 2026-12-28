@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:bitblik/i18n/gen/strings.g.dart';
 import 'package:bitblik/src/providers/providers.dart';
+import 'package:bitblik/src/services/api_service_nostr.dart';
 import 'package:bitblik/src/widgets/dispute_conversation_card.dart';
 import 'package:bitblik_core/core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +66,48 @@ class _FakeCommunication extends DisputeCommunicationService {
     String? participantPubkey,
     bool includeUnbound = false,
   }) async => nip17Messages;
+}
+
+/// Real accounts and message cache, but no relays.
+class _OfflineNdk extends Fake implements Ndk {
+  _OfflineNdk(this._real);
+  final Ndk _real;
+  @override
+  Accounts get accounts => _real.accounts;
+  @override
+  Dms get dms => _real.dms;
+  @override
+  UserRelayLists get userRelayLists => _NoRelayLists();
+}
+
+class _NoRelayLists extends Fake implements UserRelayLists {
+  @override
+  Future<List<String>?> getDmRelays(
+    String pubKey, {
+    bool forceRefresh = false,
+    Iterable<String>? discoveryRelays,
+  }) async => const ['wss://inbox.example'];
+}
+
+/// Only the inbox; anything else fails.
+class _InboxApi extends Fake implements ApiServiceNostr {
+  final messages = StreamController<Nip17Message>.broadcast();
+  int leases = 0;
+  Nip17Message? missed;
+
+  @override
+  Future<void> acquireDmInbox() async => leases++;
+  @override
+  Future<void> releaseDmInbox() async => leases--;
+  @override
+  Future<void> refreshDmInbox() async {
+    if (missed != null) messages.add(missed!);
+  }
+
+  @override
+  Stream<Nip17Message> get dmMessages => messages.stream;
+  @override
+  List<Nip17Message> get dmMessageSnapshot => const [];
 }
 
 void main() {
@@ -380,4 +425,74 @@ void main() {
       }),
     );
   });
+
+  for (final status in [OfferStatus.dispute, OfferStatus.cancelled]) {
+    testWidgets('the inbox is open while ${status.name}: live and refreshed '
+        'messages appear', (tester) async {
+      final api = _InboxApi();
+      addTearDown(api.messages.close);
+      final value = offer(status.name, disputeAt: DateTime.utc(2026, 1, 2));
+      Nip17Message message(String text, int at) => Nip17Message(
+        rumor: Nip01Event(
+          pubKey: coordinator,
+          kind: 14,
+          createdAt: at,
+          tags: [
+            ['p', maker],
+            ['a', DisputeCommunicationService.offerCoordinate(value)],
+            ['case', DisputeCommunicationService.caseIdFor(value)],
+          ],
+          content: text,
+        ),
+        wrappedEvent: Nip01Event(
+          pubKey: coordinator,
+          kind: 1059,
+          tags: const [],
+          content: text,
+        ),
+        peerPubKey: coordinator,
+        isOutgoing: false,
+      );
+      await LocaleSettings.setLocale(AppLocale.en);
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: ProviderScope(
+            overrides: [
+              publicKeyProvider.overrideWith((ref) async => maker),
+              ndkProvider.overrideWithValue(_OfflineNdk(ndk)),
+              apiServiceProvider.overrideWithValue(api),
+              initializedApiServiceProvider.overrideWith((ref) async => api),
+              discoveryRelaysProvider.overrideWithValue(const []),
+              coordinatorRecordByPubkeyProvider(
+                coordinator,
+              ).overrideWithValue(null),
+            ],
+            child: MaterialApp(
+              home: Scaffold(body: DisputeConversationCard(offer: value)),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(api.leases, 1);
+      api.messages.add(message('Here is my ruling', 1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Here is my ruling'), findsOneWidget);
+
+      api.missed = message('Sent while you were away', 2);
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Sent while you were away'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      // Cancelling a stream completes outside the fake clock.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(api.leases, 0);
+    });
+  }
 }

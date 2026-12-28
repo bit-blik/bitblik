@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bitblik_core/core.dart';
+import 'package:bitblik_coordinator/src/models/taker_trust.dart';
 import 'package:bitblik_coordinator/src/services/coordinator_service.dart';
 import 'package:bitblik_coordinator/src/models/cancel_invoice_result.dart';
 import 'package:bitblik_coordinator/src/models/pay_invoice_result.dart';
@@ -79,6 +80,9 @@ class _BlockingTelegramService extends TelegramService {
 /// chain (covered structurally by core's twint_flow_test).
 int _stateRevision = 0;
 
+/// Lets the mocked database decide that a taker needs no deposit.
+const anyTrust = TakerTrust(trades: 1, makers: 1, days: 1);
+
 void main() {
   setUp(() => _stateRevision = 0);
   test('legacy payout action names remain registered as compatibility aliases',
@@ -137,6 +141,7 @@ void main() {
       clock: const Clock(),
       telegramServiceForTest: telegram,
       paymentSystemIdForTest: 'twint',
+      takerTrustForTest: anyTrust,
     );
     await svc.init(); // loads twint.yml -> engine
     addTearDown(svc.shutdown);
@@ -262,6 +267,8 @@ void main() {
         failureReason: anyNamed('failureReason'),
         clearTakerFields: anyNamed('clearTakerFields'),
         preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).thenAnswer((inv) async {
         _stateRevision++;
@@ -301,6 +308,8 @@ void main() {
         failureReason: anyNamed('failureReason'),
         clearTakerFields: captureAnyNamed('clearTakerFields'),
         preserveCodeOnClear: captureAnyNamed('preserveCodeOnClear'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).captured;
 
@@ -348,6 +357,8 @@ void main() {
       failureReason: anyNamed('failureReason'),
       clearTakerFields: anyNamed('clearTakerFields'),
       preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+      bondDecision: anyNamed('bondDecision'),
+      abandoned: anyNamed('abandoned'),
       transitionMeta: anyNamed('transitionMeta'),
     )).thenAnswer((_) async => false);
 
@@ -393,6 +404,7 @@ void main() {
         paymentServiceForTest: wallet,
         clock: const Clock(),
         paymentSystemIdForTest: 'blik',
+        takerTrustForTest: anyTrust,
       );
       await bsvc.init(); // loads blik.yml
     });
@@ -428,6 +440,8 @@ void main() {
         takerInvoiceFees: anyNamed('takerInvoiceFees'),
         failureReason: anyNamed('failureReason'),
         clearTakerFields: anyNamed('clearTakerFields'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).thenAnswer((_) async {
         offer = blikOffer('blikSentToMaker',
@@ -462,6 +476,7 @@ void main() {
           clock: Clock(() => testClock.now()),
           telegramServiceForTest: blockingTelegram,
           paymentSystemIdForTest: 'blik',
+          takerTrustForTest: anyTrust,
         );
 
         var currentStatus = 'reserved';
@@ -519,6 +534,8 @@ void main() {
           failureReason: anyNamed('failureReason'),
           clearTakerFields: anyNamed('clearTakerFields'),
           preserveCodeOnClear: anyNamed('preserveCodeOnClear'),
+          bondDecision: anyNamed('bondDecision'),
+          abandoned: anyNamed('abandoned'),
           transitionMeta: anyNamed('transitionMeta'),
         )).thenAnswer((inv) async {
           if (inv.namedArguments[#expectedStateRevision] != null &&
@@ -642,6 +659,8 @@ void main() {
         takerInvoiceFees: anyNamed('takerInvoiceFees'),
         failureReason: anyNamed('failureReason'),
         clearTakerFields: anyNamed('clearTakerFields'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).thenAnswer((inv) async {
         if (inv.namedArguments[#expectedStateRevision] != null &&
@@ -671,6 +690,7 @@ void main() {
         clock: const Clock(),
         telegramServiceForTest: gtelegram,
         paymentSystemIdForTest: 'blik',
+        takerTrustForTest: anyTrust,
       );
       await gsvc.init();
       addTearDown(gsvc.shutdown);
@@ -733,6 +753,8 @@ void main() {
         takerInvoiceFees: captureAnyNamed('takerInvoiceFees'),
         failureReason: anyNamed('failureReason'),
         clearTakerFields: anyNamed('clearTakerFields'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).captured;
       expect(capturedInvoiceFees.single, 1);
@@ -1030,6 +1052,8 @@ void main() {
         takerInvoiceFees: anyNamed('takerInvoiceFees'),
         failureReason: anyNamed('failureReason'),
         clearTakerFields: anyNamed('clearTakerFields'),
+        bondDecision: anyNamed('bondDecision'),
+        abandoned: anyNamed('abandoned'),
         transitionMeta: anyNamed('transitionMeta'),
       )).thenAnswer((inv) async {
         if (inv.namedArguments[#expectedStateRevision] != null &&
@@ -1062,6 +1086,7 @@ void main() {
         clock: const Clock(),
         telegramServiceForTest: gtelegram,
         paymentSystemIdForTest: 'blik',
+        takerTrustForTest: anyTrust,
       );
       await gsvc.init();
       addTearDown(gsvc.shutdown);

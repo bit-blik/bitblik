@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../i18n/gen/strings.g.dart';
 import '../providers/providers.dart';
+import '../services/taker_bond.dart' show formatBondPercent;
 import '../utils/bitcoin_display.dart';
 import '../widgets/bolt12_badge.dart';
 import '../widgets/premium_info.dart';
@@ -167,6 +168,13 @@ class _CoordinatorDetailsScreenState
                     t.coordinator.details.takerFee,
                     '${record.takerFee.toStringAsFixed(2)}%',
                   ),
+                  if (record.info case final info?
+                      when info.takerBondPercent > 0)
+                    _infoRow(
+                      context,
+                      t.takerBond.settingsTitle,
+                      '${formatBondPercent(info.takerBondPercent)}%',
+                    ),
                   _infoRow(
                     context,
                     t.coordinator.details.amountRange,

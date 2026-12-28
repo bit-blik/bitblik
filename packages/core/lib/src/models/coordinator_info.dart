@@ -10,6 +10,10 @@ import '../quote/premium_range.dart';
 class CoordinatorInfo {
   final String name;
   final int reservationSeconds;
+
+  /// Refundable deposit, in percent of the offer amount, that takers without
+  /// enough completed trades must lock to reserve an offer. 0 when not used.
+  final double takerBondPercent;
   final double makerFee;
   final double takerFee;
   final int minAmountSats;
@@ -87,6 +91,7 @@ class CoordinatorInfo {
   const CoordinatorInfo({
     required this.name,
     required this.reservationSeconds,
+    this.takerBondPercent = 0,
     required this.makerFee,
     required this.takerFee,
     required this.minAmountSats,
@@ -133,6 +138,7 @@ class CoordinatorInfo {
     return CoordinatorInfo(
       name: json['name'] as String,
       reservationSeconds: json['reservation_seconds'] as int,
+      takerBondPercent: (json['taker_bond_percent'] as num?)?.toDouble() ?? 0,
       makerFee: (json['maker_fee'] as num).toDouble(),
       takerFee: (json['taker_fee'] as num).toDouble(),
       minAmountSats: json['min_amount_sats'] as int,
@@ -181,6 +187,7 @@ class CoordinatorInfo {
     return {
       'name': name,
       'reservation_seconds': reservationSeconds,
+      if (takerBondPercent > 0) 'taker_bond_percent': takerBondPercent,
       'maker_fee': makerFee,
       'taker_fee': takerFee,
       'min_amount_sats': minAmountSats,
@@ -262,6 +269,8 @@ class CoordinatorInfo {
       makerFee: double.tryParse(tags['maker_fee'] ?? '0') ?? 0.0,
       takerFee: double.tryParse(tags['taker_fee'] ?? '0') ?? 0.0,
       reservationSeconds: int.tryParse(tags['reservation_seconds'] ?? '0') ?? 0,
+      takerBondPercent:
+          double.tryParse(tags['taker_bond_percent'] ?? '') ?? 0,
       currencies: currencies,
       outgoingPaymentTypes: (tags['outgoing_payment_types'] ?? 'bolt11')
           .split(',')
@@ -313,6 +322,8 @@ class CoordinatorInfo {
       ['maker_fee', makerFee.toString()],
       ['taker_fee', takerFee.toString()],
       ['reservation_seconds', reservationSeconds.toString()],
+      if (takerBondPercent > 0)
+        ['taker_bond_percent', takerBondPercent.toString()],
       ['currencies', currencies.join(',')],
       ['outgoing_payment_types', outgoingPaymentTypes.join(',')],
       ['payment_system', paymentSystem],

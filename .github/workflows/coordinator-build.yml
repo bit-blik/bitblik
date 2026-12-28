@@ -19,9 +19,19 @@ on:
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/coordinator-build.yml'
-  release:
-    types: [published]
   workflow_dispatch:
+  # Called by coordinator-release.yml. Not run for app releases: those have
+  # their own version numbers.
+  workflow_call:
+    inputs:
+      release_version:
+        description: Coordinator version to tag the image with
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: Digest of the published image
+        value: ${{ jobs.build.outputs.digest }}
 
 jobs:
   test:
@@ -56,6 +66,8 @@ jobs:
       REGISTRY: ghcr.io
       IMAGENAME: coordinator
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     permissions:
       contents: read
       packages: write
@@ -87,11 +99,12 @@ jobs:
           tags: |
             type=ref,event=branch
             type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{version}},value=${{ inputs.release_version }},enable=${{ inputs.release_version != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.release_version }},enable=${{ inputs.release_version != '' }}
             type=sha
 
       - name: Build and push Docker image
+        id: push
         uses: docker/build-push-action@v6
         with:
           context: .

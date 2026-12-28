@@ -24,6 +24,8 @@ import '../widgets/progress_indicators.dart' show CircularCountdownTimer;
 import 'flow_actions_bar.dart';
 import 'flow_controller.dart';
 import 'flow_timeout.dart';
+import '../services/taker_bond.dart';
+import '../widgets/taker_bond_notices.dart';
 
 /// Signature for a body that renders one (state, role) of a flow-driven screen.
 typedef FlowBody =
@@ -1403,10 +1405,20 @@ Widget _takerCancelButton(
           ),
         );
         if (confirmed != true || !context.mounted) return;
+        final deposit = ref.read(takerBondsProvider.notifier).atStake(offer.id);
+        final choice = await confirmBondLoss(
+          context,
+          ref,
+          offer,
+          reviewable: true,
+        );
+        if (choice == BondLossChoice.stay || !context.mounted) return;
         try {
           await fireFlowAction(ref, offer, 'cancel_reservation');
           await ref.read(activeOfferProvider.notifier).setActiveOffer(null);
-          if (context.mounted) context.go('/');
+          if (context.mounted) {
+            context.go(locationAfterCancel(choice, deposit));
+          }
         } catch (e) {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -1449,6 +1461,10 @@ Widget _takerCancelButton(
 
 final FlowBody twintTakerWaitConfirmBody = (context, ref, offer, engine, role) {
   final t = Translations.of(context);
+  // With a deposit, silence of the maker leads to a dispute, not to a payout.
+  final hasDeposit = ref
+      .watch(takerBondsProvider)
+      .any((e) => e.offer.id == offer.id && (e.bond?.isAtStake ?? true));
   const codeLabel = 'TWINT';
   return _titled(context, t.twint.flow.takerWait.title, [
     // Green info box: what's happening right now.
@@ -1488,7 +1504,9 @@ final FlowBody twintTakerWaitConfirmBody = (context, ref, offer, engine, role) {
       context,
       engine,
       offer,
-      caption: t.twint.flow.takerWait.autoConfirms,
+      caption: hasDeposit
+          ? t.twint.flow.takerWait.makerAnswers
+          : t.twint.flow.takerWait.autoConfirms,
       size: 200,
       strokeWidth: 16,
       fontSize: 48,
@@ -1514,7 +1532,9 @@ final FlowBody twintTakerWaitConfirmBody = (context, ref, offer, engine, role) {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              t.twint.flow.takerWait.info,
+              hasDeposit
+                  ? t.twint.flow.takerWait.infoDeposit
+                  : t.twint.flow.takerWait.info,
               style: const TextStyle(fontSize: 13, color: Colors.blue),
               softWrap: true,
             ),
@@ -1581,13 +1601,18 @@ final FlowBody twintTakerExpiredBody = (context, ref, offer, engine, role) {
       ),
     );
     if (confirmed != true || !context.mounted) return;
+    final deposit = ref.read(takerBondsProvider.notifier).atStake(offer.id);
+    final choice = leavesOffer
+        ? await confirmBondLoss(context, ref, offer, reviewable: true)
+        : BondLossChoice.cancel;
+    if (choice == BondLossChoice.stay || !context.mounted) return;
     try {
       await fireFlowAction(ref, offer, event);
       if (leavesOffer) {
         // Cancelling releases the offer without this taker — no further
         // status updates reach them; return home.
         await ref.read(activeOfferProvider.notifier).setActiveOffer(null);
-        if (context.mounted) context.go('/');
+        if (context.mounted) context.go(locationAfterCancel(choice, deposit));
       }
     } catch (e) {
       if (context.mounted) {

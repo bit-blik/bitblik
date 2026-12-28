@@ -14,6 +14,11 @@
 #   at which the wallet must return it (or is already gone). Every state before
 #   settlement declares one: return the hold while the code is still unused,
 #   settle it into a dispute once somebody may have paid.
+# - Taker bond: a taker without enough completed trades locks a hold invoice
+#   before their reservation counts. Every edge that removes the taker says what
+#   happens to it: `release_bond` when they did their part (the maker never
+#   fetched the code, or the maker's hold ran out), else `forfeit_bond`. The
+#   shared states in common.yml decide the rest through `bond:`.
 #
 # Initial state: funded. The maker supplies the TWINT artifact at offer creation:
 # a 5-digit online code or a scanned CHF shop QR payload. Category-specific
@@ -95,7 +100,7 @@ states:
         note: Taker paid the TWINT code and reports it charged.
       - on: cancel_reservation
         by: taker
-        do: [assert_assigned_taker, cancel_reservation]
+        do: [assert_assigned_taker, cancel_reservation, forfeit_bond]
         to: funded
       - on: timeout
         after: $code_validity # instrument validity, from the original timestamp
@@ -116,7 +121,7 @@ states:
         to: makerConfirmed
       - on: cancel_reservation
         by: taker
-        do: [assert_assigned_taker, clear_taker_fields]
+        do: [assert_assigned_taker, clear_taker_fields, forfeit_bond]
         to: invalidTwint
       - on: mark_twint_charged
         by: taker
@@ -125,7 +130,7 @@ states:
         note: Taker paid the TWINT code and reports it charged.
       - on: timeout
         after: 300
-        do: [clear_taker_fields]
+        do: [clear_taker_fields, forfeit_bond]
         # grace window AFTER the code expired
         to: invalidTwint
         reason: Reservation lapsed after the code expired.
@@ -134,7 +139,8 @@ states:
     nip69: in-progress
     description: >
       Taker reports payment. Maker must verify receipt and rule. Maker silence
-      auto-confirms in the taker's favour.
+      auto-confirms in the taker's favour, unless the taker has a bond: then the
+      coordinator decides.
     transitions:
       - on: hold_deadline
         to: securingDispute
@@ -147,6 +153,7 @@ states:
         to: securingDispute
       - on: timeout
         after: $taker_charged_auto_confirm
-        do: [stamp_maker_confirmed_at]
+        do: [require_no_bond, stamp_maker_confirmed_at]
         to: makerConfirmed
+        on_fail: securingDispute
         reason: Maker silent; auto-confirm in the taker's favour.

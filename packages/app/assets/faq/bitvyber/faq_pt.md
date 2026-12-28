@@ -94,7 +94,7 @@ O maker bloqueia o Bitcoin **antes** de receber o código:
 
 Como o taker tem de fornecer provas verificáveis em disputa, não há forma viável de fraudar um maker.
 
-> **Nota:** está planeado um sistema de caução (bond) para takers, penalizando o tempo desperdiçado do coordenador.
+> **Caução para novos takers:** um coordenador pode pedir uma pequena caução reembolsável (5% por predefinição) antes de a reserva contar. É devolvida após uma troca bem-sucedida. Perde-a se cancelar, deixar passar o tempo ou perder uma disputa. Se o seu código foi rejeitado sem culpa sua, pode pedir uma análise ao coordenador no prazo de 24 horas. Os takers com um bom histórico nesse coordenador não precisam dela. Nas definições pode ativar o pagamento automático.
 
 #### O que motiva o coordenador a ser honesto?
 

@@ -71,6 +71,7 @@ class TranslationsSk extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$offerNotifications$sk offerNotifications = _Translations$offerNotifications$sk._(_root);
 	@override late final _Translations$twint$sk twint = _Translations$twint$sk._(_root);
 	@override late final _Translations$altstore$sk altstore = _Translations$altstore$sk._(_root);
+	@override late final _Translations$takerBond$sk takerBond = _Translations$takerBond$sk._(_root);
 }
 
 // Path: app
@@ -522,6 +523,67 @@ class _Translations$altstore$sk extends Translations$altstore$en {
 	@override String step2Button({required Object app}) => 'Nainštalovať ${app}';
 	@override String get step2Fallback => 'Stále to nefunguje? Vlož zdroj do AltStore';
 	@override String approvalNotice({required Object app, required Object paymentSystem}) => '${app} čaká na schválenie Apple pre iOS. Medzitým nainštaluj BitBlik: rovnaký kód podporuje ${paymentSystem}. Krajinu/platobný systém zmeníš v Nastaveniach.';
+}
+
+// Path: takerBond
+class _Translations$takerBond$sk extends Translations$takerBond$en {
+	_Translations$takerBond$sk._(TranslationsSk root) : this._root = root, super.internal(root);
+
+	final TranslationsSk _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Vyžaduje sa zábezpeka';
+	@override String get why => 'Na rezerváciu tejto ponuky zablokujte malú zábezpeku. S dobrou históriou u tohto koordinátora už nebude potrebná.';
+	@override String get returned => 'Po úspešnom obchode sa vám vráti.';
+	@override String get lost => 'Prídete o ňu, ak obchod zrušíte, nestihnete čas alebo prehráte spor.';
+	@override String get ready => 'Hneď ako zábezpeka príde, ponuka sa zarezervuje a začne plynúť čas. Pripravte si bankovú aplikáciu.';
+	@override String payWith({required Object wallet}) => 'Zaplatiť cez ${wallet}';
+	@override String get paying => 'Platí sa…';
+	@override String get autoPay => 'Platiť zábezpeky automaticky';
+	@override String waiting({required Object time}) => 'Čaká sa na zábezpeku, zostáva ${time}';
+	@override String get ended => 'Táto ponuka už nie je dostupná: vypršal čas alebo bol niekto rýchlejší. Ak ste zaplatili, zábezpeka sa vám vráti.';
+	@override String get takenTitle => 'Niekto bol rýchlejší';
+	@override String get takenBody => 'Iný taker si túto ponuku rezervoval pred vami.';
+	@override String get timeUpTitle => 'Čas vypršal';
+	@override String get timeUpBody => 'Zábezpeka neprišla včas, preto ponuka nebola rezervovaná.';
+	@override String get closedTitle => 'Ponuka uzavretá';
+	@override String get closedBody => 'Táto ponuka už nie je dostupná.';
+	@override String get ifPaid => 'Vaša žiadosť o zábezpeku bola zrušená. Ak ste už zaplatili, saty sa automaticky vrátia do vašej peňaženky.';
+	@override String get fasterHint => 'Chcete byť nabudúce rýchlejší? Nechajte aplikáciu platiť zábezpeky automaticky z pripojenej peňaženky.';
+	@override String get fasterSetUp => 'Nastaviť automatickú platbu';
+	@override late final _Translations$takerBond$result$sk result = _Translations$takerBond$result$sk._(_root);
+	@override String get back => 'Späť na ponuky';
+	@override String get noWallet => 'Nie je pripojená peňaženka, ktorá môže platiť. Pripojte ju alebo zaplaťte z inej aplikácie.';
+	@override String paymentFailed({required Object details}) => 'Platba neprešla: ${details}';
+	@override String get settingsTitle => 'Zábezpeka takera';
+	@override String get settingsIntro => 'Koordinátori môžu od takerov žiadať vratnú zábezpeku pred rezerváciou ponuky.';
+	@override String autoPayDescription({required Object percent}) => 'Rezervácia ponuky hneď zaplatí zábezpeku bez pýtania. Pri zábezpeke nad ${percent} % ponuky sa vždy opýta.';
+	@override String get payFrom => 'Platiť z';
+	@override String get defaultWallet => 'Predvolená peňaženka na platby';
+	@override String loseTitle({required Object amount}) => 'Prídete o ${amount}';
+	@override String get loseBody => 'Ak teraz túto ponuku opustíte, koordinátor si nechá vašu zábezpeku.';
+	@override String get loseReview => 'Ak kód nefungoval bez vášho zavinenia, môžete zrušiť a požiadať koordinátora o posúdenie. O vrátení zábezpeky potom rozhodne človek.';
+	@override String get stay => 'Ponechať ponuku';
+	@override String get cancelAndReview => 'Zrušiť a požiadať o posúdenie';
+	@override String get cancelAndLose => 'Zrušiť a prísť o zábezpeku';
+	@override String noticeKept({required Object amount}) => 'Vaša zábezpeka ${amount} bola zadržaná. Požiadať o posúdenie';
+	@override String noticeInReview({required Object amount}) => 'Vaša zábezpeka ${amount} sa posudzuje';
+	@override String noticeReturning({required Object amount}) => 'Vaša zábezpeka ${amount} sa vracia';
+	@override String get reviewTitle => 'Posúdenie zábezpeky';
+	@override String get reviewIntro => 'Vysvetlite, čo sa stalo. Koordinátor si to prečíta a rozhodne, či zábezpeku vráti. Požiadať môžete iba raz. Po odoslaní môžete pridať snímky obrazovky.';
+	@override String get reviewHint => 'Čo sa stalo?';
+	@override String get reviewSend => 'Odoslať';
+	@override String reviewWaiting({required Object date}) => 'Koordinátor rozhodne do ${date}. Inak zábezpeka zostane zadržaná. Nižšie pridajte snímku kódu alebo chyby a sledujte tu prípadné otázky.';
+	@override String get reviewReturned => 'Koordinátor vám zábezpeku vracia. Aplikácia ju prevezme do vašej peňaženky; dovtedy ju neodinštalujte.';
+	@override String get reviewOver => 'Tu už netreba nič robiť. Táto zábezpeka je vybavená.';
+	@override String get makerNoteTitle => 'Kód nefungoval?';
+	@override String get makerNoteHint => 'Čo sa stalo? (nepovinné)';
+	@override String get makerNoteHelp => 'Vidí to iba koordinátor. Pomôže to, ak taker žiada zábezpeku späť.';
+	@override String get makerNoteConfirm => 'Áno, je neplatný';
+	@override String get autoPayHint => 'Nabudúce rýchlejšie: zábezpeka sa zaplatí hneď pri rezervácii. Po úspešnom obchode sa vráti do tejto peňaženky.';
+	@override String get tipTitle => 'Nabudúce rýchlejšie';
+	@override String get tipConnect => 'Pripojte peňaženku, ktorá môže platiť, a aplikácia zaplatí zábezpeku za vás hneď, ako ťuknete na rezerváciu. Žiadne skenovanie kódov a menšie riziko, že vás niekto predbehne.';
+	@override String get tipSetUp => 'Nastaviť teraz (zatvorí túto zábezpeku)';
 }
 
 // Path: common.buttons
@@ -2113,6 +2175,31 @@ class _Translations$twint$scanner$sk extends Translations$twint$scanner$en {
 	@override String title({required Object code}) => 'Skenovať kód ${code}';
 	@override String get importImage => 'Importovať snímku obrazovky';
 	@override late final _Translations$twint$scanner$status$sk status = _Translations$twint$scanner$status$sk._(_root);
+}
+
+// Path: takerBond.result
+class _Translations$takerBond$result$sk extends Translations$takerBond$result$en {
+	_Translations$takerBond$result$sk._(TranslationsSk root) : this._root = root, super.internal(root);
+
+	final TranslationsSk _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Zábezpeka';
+	@override String get held => 'zablokovaná';
+	@override String get heldInfo => 'Po úspešnom obchode sa vám vráti.';
+	@override String get returning => 'vracia sa';
+	@override String get returningInfo => 'Je na ceste späť k vám.';
+	@override String get returned => 'vrátená';
+	@override String get returnedInfo => 'Máte ju späť. Niektorým peňaženkám chvíľu trvá, kým ju zobrazia.';
+	@override String get dispute => 'v spore';
+	@override String get disputeInfo => 'Koordinátor ju drží, kým sa spor nerozhodne.';
+	@override String get inReview => 'posudzuje sa';
+	@override String get inReviewInfo => 'Koordinátor rozhoduje, či ju dostanete späť.';
+	@override String get kept => 'zadržaná';
+	@override String get keptInfo => 'Koordinátor ju zadržal, pretože ste obchod zrušili, nestihli čas alebo prehrali spor.';
+	@override String get keptReviewableInfo => 'Koordinátor ju zadržal, pretože ste obchod zrušili alebo nestihli čas. Ak to nebola vaša chyba, môžete požiadať o posúdenie.';
+	@override String get keptAfterReviewInfo => 'Koordinátor ju zadržal aj po posúdení.';
+	@override String get askReview => 'Požiadať o posúdenie';
 }
 
 // Path: offers.details.categories
@@ -3891,6 +3978,73 @@ extension on TranslationsSk {
 			'altstore.step2Button' => ({required Object app}) => 'Nainštalovať ${app}',
 			'altstore.step2Fallback' => 'Stále to nefunguje? Vlož zdroj do AltStore',
 			'altstore.approvalNotice' => ({required Object app, required Object paymentSystem}) => '${app} čaká na schválenie Apple pre iOS. Medzitým nainštaluj BitBlik: rovnaký kód podporuje ${paymentSystem}. Krajinu/platobný systém zmeníš v Nastaveniach.',
+			'takerBond.title' => 'Vyžaduje sa zábezpeka',
+			'takerBond.why' => 'Na rezerváciu tejto ponuky zablokujte malú zábezpeku. S dobrou históriou u tohto koordinátora už nebude potrebná.',
+			'takerBond.returned' => 'Po úspešnom obchode sa vám vráti.',
+			'takerBond.lost' => 'Prídete o ňu, ak obchod zrušíte, nestihnete čas alebo prehráte spor.',
+			'takerBond.ready' => 'Hneď ako zábezpeka príde, ponuka sa zarezervuje a začne plynúť čas. Pripravte si bankovú aplikáciu.',
+			'takerBond.payWith' => ({required Object wallet}) => 'Zaplatiť cez ${wallet}',
+			'takerBond.paying' => 'Platí sa…',
+			'takerBond.autoPay' => 'Platiť zábezpeky automaticky',
+			'takerBond.waiting' => ({required Object time}) => 'Čaká sa na zábezpeku, zostáva ${time}',
+			'takerBond.ended' => 'Táto ponuka už nie je dostupná: vypršal čas alebo bol niekto rýchlejší. Ak ste zaplatili, zábezpeka sa vám vráti.',
+			'takerBond.takenTitle' => 'Niekto bol rýchlejší',
+			'takerBond.takenBody' => 'Iný taker si túto ponuku rezervoval pred vami.',
+			'takerBond.timeUpTitle' => 'Čas vypršal',
+			'takerBond.timeUpBody' => 'Zábezpeka neprišla včas, preto ponuka nebola rezervovaná.',
+			'takerBond.closedTitle' => 'Ponuka uzavretá',
+			'takerBond.closedBody' => 'Táto ponuka už nie je dostupná.',
+			'takerBond.ifPaid' => 'Vaša žiadosť o zábezpeku bola zrušená. Ak ste už zaplatili, saty sa automaticky vrátia do vašej peňaženky.',
+			'takerBond.fasterHint' => 'Chcete byť nabudúce rýchlejší? Nechajte aplikáciu platiť zábezpeky automaticky z pripojenej peňaženky.',
+			'takerBond.fasterSetUp' => 'Nastaviť automatickú platbu',
+			'takerBond.result.title' => 'Zábezpeka',
+			'takerBond.result.held' => 'zablokovaná',
+			'takerBond.result.heldInfo' => 'Po úspešnom obchode sa vám vráti.',
+			'takerBond.result.returning' => 'vracia sa',
+			'takerBond.result.returningInfo' => 'Je na ceste späť k vám.',
+			'takerBond.result.returned' => 'vrátená',
+			'takerBond.result.returnedInfo' => 'Máte ju späť. Niektorým peňaženkám chvíľu trvá, kým ju zobrazia.',
+			'takerBond.result.dispute' => 'v spore',
+			'takerBond.result.disputeInfo' => 'Koordinátor ju drží, kým sa spor nerozhodne.',
+			'takerBond.result.inReview' => 'posudzuje sa',
+			'takerBond.result.inReviewInfo' => 'Koordinátor rozhoduje, či ju dostanete späť.',
+			'takerBond.result.kept' => 'zadržaná',
+			'takerBond.result.keptInfo' => 'Koordinátor ju zadržal, pretože ste obchod zrušili, nestihli čas alebo prehrali spor.',
+			'takerBond.result.keptReviewableInfo' => 'Koordinátor ju zadržal, pretože ste obchod zrušili alebo nestihli čas. Ak to nebola vaša chyba, môžete požiadať o posúdenie.',
+			'takerBond.result.keptAfterReviewInfo' => 'Koordinátor ju zadržal aj po posúdení.',
+			'takerBond.result.askReview' => 'Požiadať o posúdenie',
+			'takerBond.back' => 'Späť na ponuky',
+			'takerBond.noWallet' => 'Nie je pripojená peňaženka, ktorá môže platiť. Pripojte ju alebo zaplaťte z inej aplikácie.',
+			'takerBond.paymentFailed' => ({required Object details}) => 'Platba neprešla: ${details}',
+			'takerBond.settingsTitle' => 'Zábezpeka takera',
+			'takerBond.settingsIntro' => 'Koordinátori môžu od takerov žiadať vratnú zábezpeku pred rezerváciou ponuky.',
+			'takerBond.autoPayDescription' => ({required Object percent}) => 'Rezervácia ponuky hneď zaplatí zábezpeku bez pýtania. Pri zábezpeke nad ${percent} % ponuky sa vždy opýta.',
+			'takerBond.payFrom' => 'Platiť z',
+			'takerBond.defaultWallet' => 'Predvolená peňaženka na platby',
+			'takerBond.loseTitle' => ({required Object amount}) => 'Prídete o ${amount}',
+			'takerBond.loseBody' => 'Ak teraz túto ponuku opustíte, koordinátor si nechá vašu zábezpeku.',
+			'takerBond.loseReview' => 'Ak kód nefungoval bez vášho zavinenia, môžete zrušiť a požiadať koordinátora o posúdenie. O vrátení zábezpeky potom rozhodne človek.',
+			'takerBond.stay' => 'Ponechať ponuku',
+			'takerBond.cancelAndReview' => 'Zrušiť a požiadať o posúdenie',
+			'takerBond.cancelAndLose' => 'Zrušiť a prísť o zábezpeku',
+			'takerBond.noticeKept' => ({required Object amount}) => 'Vaša zábezpeka ${amount} bola zadržaná. Požiadať o posúdenie',
+			'takerBond.noticeInReview' => ({required Object amount}) => 'Vaša zábezpeka ${amount} sa posudzuje',
+			'takerBond.noticeReturning' => ({required Object amount}) => 'Vaša zábezpeka ${amount} sa vracia',
+			'takerBond.reviewTitle' => 'Posúdenie zábezpeky',
+			'takerBond.reviewIntro' => 'Vysvetlite, čo sa stalo. Koordinátor si to prečíta a rozhodne, či zábezpeku vráti. Požiadať môžete iba raz. Po odoslaní môžete pridať snímky obrazovky.',
+			'takerBond.reviewHint' => 'Čo sa stalo?',
+			'takerBond.reviewSend' => 'Odoslať',
+			'takerBond.reviewWaiting' => ({required Object date}) => 'Koordinátor rozhodne do ${date}. Inak zábezpeka zostane zadržaná. Nižšie pridajte snímku kódu alebo chyby a sledujte tu prípadné otázky.',
+			'takerBond.reviewReturned' => 'Koordinátor vám zábezpeku vracia. Aplikácia ju prevezme do vašej peňaženky; dovtedy ju neodinštalujte.',
+			'takerBond.reviewOver' => 'Tu už netreba nič robiť. Táto zábezpeka je vybavená.',
+			'takerBond.makerNoteTitle' => 'Kód nefungoval?',
+			'takerBond.makerNoteHint' => 'Čo sa stalo? (nepovinné)',
+			'takerBond.makerNoteHelp' => 'Vidí to iba koordinátor. Pomôže to, ak taker žiada zábezpeku späť.',
+			'takerBond.makerNoteConfirm' => 'Áno, je neplatný',
+			'takerBond.autoPayHint' => 'Nabudúce rýchlejšie: zábezpeka sa zaplatí hneď pri rezervácii. Po úspešnom obchode sa vráti do tejto peňaženky.',
+			'takerBond.tipTitle' => 'Nabudúce rýchlejšie',
+			'takerBond.tipConnect' => 'Pripojte peňaženku, ktorá môže platiť, a aplikácia zaplatí zábezpeku za vás hneď, ako ťuknete na rezerváciu. Žiadne skenovanie kódov a menšie riziko, že vás niekto predbehne.',
+			'takerBond.tipSetUp' => 'Nastaviť teraz (zatvorí túto zábezpeku)',
 			_ => null,
 		};
 	}

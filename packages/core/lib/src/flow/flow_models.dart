@@ -190,6 +190,10 @@ class FlowState {
   /// NIP-69 from the flow definition instead of the OfferStatus enum.
   final String? nip69;
 
+  /// What entering this state does to the taker's bond (`release`, `forfeit`,
+  /// `secure`), if anything. A transition's own bond action takes precedence.
+  final String? bond;
+
   /// Ordered post-commit actions (`do:`) run when this state is entered.
   final List<String> actions;
 
@@ -200,6 +204,7 @@ class FlowState {
     this.initial = false,
     this.terminal = false,
     this.nip69,
+    this.bond,
     this.actions = const [],
     this.transitions = const [],
   });
@@ -227,6 +232,7 @@ class FlowState {
       initial: (m['initial'] as bool?) ?? false,
       terminal: (m['terminal'] as bool?) ?? false,
       nip69: m['nip69'] as String?,
+      bond: m['bond'] as String?,
       actions: _stringList(m['do']),
       transitions: rawTransitions == null
           ? const []

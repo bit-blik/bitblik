@@ -24,6 +24,8 @@ import '../widgets/premium_info.dart';
 import '../widgets/progress_indicators.dart'; // Import the progress indicators
 import 'taker_flow/taker_submit_blik_screen.dart'; // Import new screen
 import 'taker_flow/taker_wait_confirmation_screen.dart'; // Import new screen
+import 'taker_flow/taker_bond_screen.dart';
+import '../widgets/taker_bond_notices.dart';
 
 // --- OfferListScreen ---
 
@@ -267,7 +269,6 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
 
                             // Proceed with taking the offer
                             final takerId = publicKey;
-                            final apiService = ref.read(apiServiceProvider);
                             final scaffoldMessenger = ScaffoldMessenger.of(
                               context,
                             );
@@ -282,14 +283,16 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
                               if (!bankChoice.proceed) return;
                               final takerPayment =
                                   await reserveTakerInvoiceIfNeeded(ref, offer);
-                              final reservation = await apiService.reserveOffer(
-                                offer.id,
+                              if (!mounted) return;
+                              final reservation = await reserveOfferWithBond(
+                                this.context,
+                                ref,
+                                offer,
                                 takerId,
-                                offer.coordinatorPubkey,
-                                takerInvoice: takerPayment?.bolt11,
-                                takerOffer: takerPayment?.bolt12,
+                                payout: takerPayment,
                                 bank: bankChoice.bank,
                               );
+                              if (reservation == null) return;
 
                               if (reservation.reservedAt != null ||
                                   reservation.offer != null) {
@@ -323,11 +326,7 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
                               }
                             } catch (e) {
                               final errorMsg =
-                                  e is CannotTakeOwnOfferException
-                                      ? t.offers.errors.cannotTakeOwnOffer
-                                      : t.reservations.errors.failedToReserve(
-                                        details: e.toString(),
-                                      );
+                                  reservationErrorText(t, e);
                               ref.read(errorProvider.notifier).state = errorMsg;
                               if (scaffoldMessenger.mounted) {
                                 scaffoldMessenger.showSnackBar(
@@ -438,6 +437,7 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
                 t,
               ),
             ),
+          const TakerBondNotices(padding: EdgeInsets.only(bottom: 16)),
           Column(
             children: [
               Text(
@@ -712,9 +712,6 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
                                                 }
 
                                                 final takerId = publicKey;
-                                                final apiService = ref.read(
-                                                  apiServiceProvider,
-                                                );
                                                 final scaffoldMessenger =
                                                     ScaffoldMessenger.of(
                                                       context,
@@ -738,22 +735,16 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
                                                         ref,
                                                         offer,
                                                       );
-                                                  final reservation =
-                                                      await apiService
-                                                          .reserveOffer(
-                                                            offer.id,
-                                                            takerId,
-                                                            offer
-                                                                .coordinatorPubkey,
-                                                            takerInvoice:
-                                                                takerPayment
-                                                                    ?.bolt11,
-                                                            takerOffer:
-                                                                takerPayment
-                                                                    ?.bolt12,
-                                                            bank:
-                                                                bankChoice.bank,
-                                                          );
+                                                  if (!mounted) return;
+                                                  final reservation = await reserveOfferWithBond(
+                                                    this.context,
+                                                    ref,
+                                                    offer,
+                                                    takerId,
+                                                    payout: takerPayment,
+                                                    bank: bankChoice.bank,
+                                                  );
+                                                  if (reservation == null) return;
 
                                                   if (reservation.reservedAt !=
                                                           null ||
@@ -809,19 +800,7 @@ class _OfferListScreenState extends ConsumerState<OfferListScreen> {
                                                   }
                                                 } catch (e) {
                                                   final errorMsg =
-                                                      e
-                                                              is CannotTakeOwnOfferException
-                                                          ? t
-                                                              .offers
-                                                              .errors
-                                                              .cannotTakeOwnOffer
-                                                          : t
-                                                              .reservations
-                                                              .errors
-                                                              .failedToReserve(
-                                                                details:
-                                                                    e.toString(),
-                                                              );
+                                                      reservationErrorText(t, e);
                                                   ref
                                                       .read(
                                                         errorProvider.notifier,

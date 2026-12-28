@@ -103,7 +103,7 @@ Der Taker steigt erst in den Trade ein, nachdem der Maker bereits Bitcoin in ein
 
 Da der Taker in jedem Streitfall überprüfbare Belege vorlegen muss, gibt es keinen gangbaren Weg, betrügerisch an Bitcoin zu gelangen. Ein unehrlicher Taker verschwendet nur Zeit — seine eigene, die des Makers und die des Koordinators.
 
-> **Hinweis:** Ein Kautionssystem (Bond) für Taker ist für eine zukünftige Version geplant. Es führt eine finanzielle Strafe für Taker ein, die die Zeit des Koordinators mit unbegründeten Streitfällen oder abgebrochenen Trades verschwenden.
+> **Kaution für neue Taker:** Ein Koordinator kann eine kleine, erstattbare Kaution (standardmäßig 5 %) verlangen, bevor eine Reservierung gilt. Nach einem erfolgreichen Trade bekommst du sie zurück. Du verlierst sie, wenn du abbrichst, die Zeit abläuft oder du einen Streitfall verlierst. Wurde dein Code ohne deine Schuld abgelehnt, kannst du den Koordinator innerhalb von 24 Stunden um eine Prüfung bitten. Taker mit einer guten Bilanz bei diesem Koordinator brauchen keine. In den Einstellungen kannst du sie automatisch zahlen lassen.
 
 #### Was motiviert den Koordinator, ehrlich zu handeln?
 

@@ -34,6 +34,14 @@ services:
       MAX_AMOUNT_SATS: 25000
       MAKER_FEE: 0.25
       TAKER_FEE: 0.75
+      # Refundable bond in percent for takers without a track record
+      # (default 5, 0 = off). See "Taker bonds" in the README.
+      ##TAKER_BOND_PERCENT: 5
+      # Track record that needs no bond. Choose your own values and keep them
+      # private; unless all three are set, every taker needs a bond.
+      ##TAKER_BOND_TRUST_TRADES:
+      ##TAKER_BOND_TRUST_MAKERS:
+      ##TAKER_BOND_TRUST_DAYS:
       # Optional maker premium range in percent (both default to 0 = off).
       # A negative MIN_PREMIUM lets makers offer a discount below market price.
       ##MIN_PREMIUM: -3

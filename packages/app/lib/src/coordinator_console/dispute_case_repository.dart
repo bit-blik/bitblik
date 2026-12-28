@@ -1,6 +1,7 @@
 import 'package:bitblik_core/core.dart';
 import 'package:ndk/ndk.dart';
 
+import '../services/taker_bond.dart' show bondReviewOffer;
 import 'coordinator_session.dart';
 
 class CoordinatorDisputeCase {
@@ -14,6 +15,12 @@ class CoordinatorDisputeCase {
   final int takerPayoutSats;
   final Map<String, dynamic> paymentDiagnostics;
 
+  /// The deposit of the offer's taker, if they had to pay one.
+  final TakerBondInfo? takerBond;
+
+  /// False for a coordinator from before no-fault rulings.
+  final bool canRuleNoFault;
+
   const CoordinatorDisputeCase({
     required this.offer,
     required this.stateHistory,
@@ -24,7 +31,98 @@ class CoordinatorDisputeCase {
     required this.makerRefundSats,
     required this.takerPayoutSats,
     this.paymentDiagnostics = const {},
+    this.takerBond,
+    this.canRuleNoFault = false,
   });
+
+  /// Collected for this dispute, and not decided yet.
+  bool get hasBondToRuleOn =>
+      const {'securing', 'secured'}.contains(takerBond?.state);
+}
+
+/// How much a coordinator asks of takers without a track record.
+class BondSettings {
+  final double percent;
+
+  /// From the coordinator's environment.
+  final double defaultPercent;
+  final bool usesDefault;
+
+  /// Must be sent back with a change; see [DisputeCaseRepository.setBondPercent].
+  final int revision;
+
+  const BondSettings({
+    required this.percent,
+    required this.defaultPercent,
+    required this.usesDefault,
+    required this.revision,
+  });
+
+  factory BondSettings.fromJson(Map<String, dynamic> json) => BondSettings(
+    percent: (json['percent'] as num).toDouble(),
+    defaultPercent: (json['default_percent'] as num).toDouble(),
+    usesDefault: json['uses_default'] == true,
+    revision: json['revision'] as int,
+  );
+}
+
+/// A kept deposit whose taker asked for a review.
+class BondReview {
+  final TakerBondInfo bond;
+
+  /// Names the reviewed taker; see [bondReviewOffer].
+  final Offer offer;
+
+  /// The offer's current state, which the review does not affect.
+  final String offerState;
+  final String takerPubkey;
+  final String note;
+
+  /// Earlier trades and deposits of this taker with this coordinator.
+  final Map<String, int> record;
+
+  /// What happened to the offer while this taker had it.
+  final List<Map<String, dynamic>> history;
+
+  const BondReview({
+    required this.bond,
+    required this.offer,
+    required this.offerState,
+    required this.takerPubkey,
+    required this.note,
+    required this.record,
+    required this.history,
+  });
+
+  static BondReview? tryParse(Map<String, dynamic> json, String coordinator) {
+    final bond = TakerBondInfo.tryParse(json['taker_bond']);
+    final taker = json['taker_pubkey'];
+    final rawOffer = json['offer'];
+    if (bond == null || taker is! String || rawOffer is! Map) return null;
+    final offer = Offer.fromJson({
+      ...Map<String, dynamic>.from(rawOffer),
+      'coordinator_pubkey': coordinator,
+    });
+    final record = json['record'];
+    final history = json['history'];
+    return BondReview(
+      bond: bond,
+      offer: bondReviewOffer(offer, taker),
+      offerState: offer.statusRaw,
+      takerPubkey: taker,
+      note: json['note']?.toString() ?? '',
+      record: {
+        if (record is Map)
+          for (final entry in record.entries)
+            if (entry.value case final int count) '${entry.key}': count,
+      },
+      history: [
+        if (history is List)
+          for (final row in history.whereType<Map>())
+            Map<String, dynamic>.from(row),
+      ],
+    );
+  }
 }
 
 class RulingChatNotificationResult {
@@ -38,8 +136,27 @@ class RulingChatNotificationResult {
 ({String maker, String taker}) rulingChatMessages(
   CoordinatorDisputeCase dispute, {
   required bool makerWins,
+  bool noFault = false,
 }) {
   final offer = dispute.offer;
+  final app = paymentSystemForOffer(offer).brandName;
+  final deposit = dispute.hasBondToRuleOn
+      ? 'Your bond of ${dispute.takerBond!.amountSats} sats'
+      : null;
+  final depositReturned = deposit == null
+      ? ''
+      : ' $deposit is returned. $app collects it for you; open the app to receive it.';
+  if (noFault) {
+    return (
+      maker:
+          'Dispute ruling for offer ${offer.id}: nobody was at fault. '
+          'The ruling authorizes a refund of ${dispute.makerRefundSats} sats to you. '
+          'Please submit the refund invoice in ${paymentSystemForOffer(offer).brandName}.',
+      taker:
+          'Dispute ruling for offer ${offer.id}: nobody was at fault. '
+          'The maker is refunded.$depositReturned',
+    );
+  }
   if (makerWins) {
     return (
       maker:
@@ -48,7 +165,8 @@ class RulingChatNotificationResult {
           'Please submit the refund invoice in ${paymentSystemForOffer(offer).brandName}.',
       taker:
           'Dispute ruling for offer ${offer.id}: the coordinator ruled in favor of the maker. '
-          'The ruling authorizes a refund of ${dispute.makerRefundSats} sats to the maker.',
+          'The ruling authorizes a refund of ${dispute.makerRefundSats} sats to the maker.'
+          '${deposit == null ? '' : ' $deposit stays with the coordinator.'}',
     );
   }
   return (
@@ -57,7 +175,7 @@ class RulingChatNotificationResult {
         'The ruling authorizes a payout of ${dispute.takerPayoutSats} sats to the taker.',
     taker:
         'Dispute ruling for offer ${offer.id}: the coordinator ruled in your favor. '
-        'The ruling authorizes your payout of ${dispute.takerPayoutSats} sats.',
+        'The ruling authorizes your payout of ${dispute.takerPayoutSats} sats.$depositReturned',
   );
 }
 
@@ -255,6 +373,8 @@ class DisputeCaseRepository {
           ? backend['type']?.toString() ?? 'unknown'
           : 'unknown',
       paymentBackendAvailable: backend is Map && backend['available'] == true,
+      takerBond: TakerBondInfo.tryParse(result['taker_bond']),
+      canRuleNoFault: result['no_fault_ruling'] == true,
       paymentDiagnostics: result['payment_diagnostics'] is Map
           ? Map<String, dynamic>.from(result['payment_diagnostics'] as Map)
           : const {},
@@ -270,6 +390,92 @@ class DisputeCaseRepository {
   Future<void> ruleForMaker(CoordinatorDisputeCase dispute) async {
     _requireOpen(dispute);
     await _decision(dispute.offer.id, 'resolve_dispute_refund_maker');
+  }
+
+  /// Refunds the maker like [ruleForMaker], but gives the taker's deposit back,
+  /// and the dispute does not count against the taker later.
+  Future<void> ruleNoFault(CoordinatorDisputeCase dispute) async {
+    _requireOpen(dispute);
+    await _decision(dispute.offer.id, 'resolve_dispute_no_fault');
+  }
+
+  /// Open deposit reviews, oldest first; [total] may exceed the list. Empty for
+  /// a coordinator from before deposits.
+  Future<({List<BondReview> reviews, int total})> listBondReviews() async {
+    final Map<String, dynamic> result;
+    try {
+      result = await _operatorRpc(kRpcListBondReviews, const {});
+    } catch (error) {
+      if (error.toString().toLowerCase().contains('unknown method')) {
+        return (reviews: const <BondReview>[], total: 0);
+      }
+      rethrow;
+    }
+    final raw = result['reviews'];
+    final reviews = [
+      if (raw is List)
+        for (final entry in raw.whereType<Map>())
+          ?BondReview.tryParse(
+            Map<String, dynamic>.from(entry),
+            session.expectedCoordinatorPubkey!,
+          ),
+    ];
+    return (
+      reviews: reviews,
+      total: (result['total'] as num?)?.toInt() ?? reviews.length,
+    );
+  }
+
+  /// Null for a coordinator from before deposits.
+  Future<BondSettings?> fetchBondSettings() async {
+    try {
+      return BondSettings.fromJson(
+        await _operatorRpc(kRpcGetBondSettings, const {}),
+      );
+    } catch (error) {
+      if (error.toString().toLowerCase().contains('unknown method')) {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  /// [percent] is null to go back to the coordinator's default. Fails when
+  /// someone else changed it since [seen] was loaded.
+  Future<BondSettings> setBondPercent(
+    BondSettings seen,
+    double? percent,
+  ) async => BondSettings.fromJson(
+    await _operatorRpc(kRpcSetBondPercent, {
+      'percent': percent,
+      'revision': seen.revision,
+    }),
+  );
+
+  Future<void> resolveBondReview(
+    BondReview review, {
+    required bool returnBond,
+  }) => _operatorRpc(kRpcResolveBondReview, {
+    'payment_hash': review.bond.paymentHash,
+    'decision': returnBond ? 'return' : 'keep',
+  });
+
+  /// Tells the taker about a ruling that is already in effect. False when the
+  /// message could not be delivered.
+  Future<bool> notifyBondReview(
+    BondReview review, {
+    required bool returnBond,
+  }) async {
+    final app = paymentSystemForOffer(review.offer).brandName;
+    return _sendToParticipant(
+      review.offer,
+      review.takerPubkey,
+      returnBond
+          ? 'Your bond of ${review.bond.amountSats} sats for offer ${review.offer.id} '
+                'is returned. $app collects it for you; open the app to receive it.'
+          : 'Your bond of ${review.bond.amountSats} sats for offer ${review.offer.id} '
+                'was reviewed and stays with the coordinator.',
+    );
   }
 
   Future<String> retryPayment(CoordinatorDisputeCase item) async {
@@ -314,19 +520,52 @@ class DisputeCaseRepository {
     }
   }
 
-  Future<void> _decision(String offerId, String method) async {
+  Future<void> _decision(String offerId, String method) =>
+      _operatorRpc(method, {'offer_id': offerId});
+
+  Future<Map<String, dynamic>> _operatorRpc(
+    String method,
+    Map<String, dynamic> params,
+  ) async {
     final coordinator = session.expectedCoordinatorPubkey;
     final rpc = session.rpc;
     if (coordinator == null || rpc == null) {
       throw StateError('Coordinator signer is not authenticated.');
     }
     final response = await rpc.send(
-      NostrRequest(method: method, params: {'offer_id': offerId}),
+      NostrRequest(method: method, params: params),
       coordinator,
       relays: session.coordinatorRelays,
     );
     if (response.error != null) {
       throw StateError(response.error!['message']?.toString() ?? 'RPC failed.');
+    }
+    return response.result ?? const {};
+  }
+
+  Future<bool> _sendToParticipant(
+    Offer offer,
+    String participantPubkey,
+    String content,
+  ) async {
+    try {
+      final participantRelays = await session.loadUserRelayUrls(
+        participantPubkey,
+      );
+      await communication.sendText(
+        offer: offer,
+        myPubkey: offer.coordinatorPubkey,
+        participantPubkey: participantPubkey,
+        content: content,
+        recipientDmRelayDiscoveryRelays: session.dmRelayDiscoveryRelays,
+        legacyRendezvousRelays: {
+          ...session.dmRelayDiscoveryRelays,
+          ...participantRelays,
+        },
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -336,6 +575,7 @@ class DisputeCaseRepository {
   Future<RulingChatNotificationResult> notifyRuling(
     CoordinatorDisputeCase dispute, {
     required bool makerWins,
+    bool noFault = false,
   }) async {
     final offer = dispute.offer;
     final coordinator = session.expectedCoordinatorPubkey;
@@ -345,33 +585,14 @@ class DisputeCaseRepository {
         failedParticipants: ['maker', 'taker'],
       );
     }
-    final messages = rulingChatMessages(dispute, makerWins: makerWins);
+    final messages = rulingChatMessages(
+      dispute,
+      makerWins: makerWins,
+      noFault: noFault,
+    );
 
-    Future<String?> sendTo(
-      String label,
-      String participantPubkey,
-      String content,
-    ) async {
-      try {
-        final participantRelays = await session.loadUserRelayUrls(
-          participantPubkey,
-        );
-        await communication.sendText(
-          offer: offer,
-          myPubkey: coordinator,
-          participantPubkey: participantPubkey,
-          content: content,
-          recipientDmRelayDiscoveryRelays: session.dmRelayDiscoveryRelays,
-          legacyRendezvousRelays: {
-            ...session.dmRelayDiscoveryRelays,
-            ...participantRelays,
-          },
-        );
-        return null;
-      } catch (_) {
-        return label;
-      }
-    }
+    Future<String?> sendTo(String label, String pubkey, String text) async =>
+        await _sendToParticipant(offer, pubkey, text) ? null : label;
 
     final failures = (await Future.wait([
       sendTo('maker', offer.makerPubkey, messages.maker),

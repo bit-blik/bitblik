@@ -103,7 +103,7 @@ Le Taker n'entre dans l'échange qu'après que le Maker a déjà verrouillé du 
 
 Comme le Taker doit fournir des preuves vérifiables en cas de litige, il n'existe aucun moyen viable d'obtenir frauduleusement du Bitcoin. Un Taker malhonnête ne parvient qu'à faire perdre du temps — le sien, celui du Maker et celui du coordinateur.
 
-> **Remarque :** un système de caution (bond) pour les takers est prévu à l'avenir ; il ajoutera une pénalité financière pour les takers qui font perdre du temps au coordinateur avec des litiges frivoles ou des échanges abandonnés.
+> **Caution pour les nouveaux takers :** un coordinateur peut demander une petite caution remboursable (5 % par défaut) avant qu'une réservation compte. Elle vous est rendue après un échange réussi. Vous la perdez si vous annulez, dépassez le délai ou perdez un litige. Si votre code a été refusé sans que ce soit votre faute, vous pouvez demander un examen au coordinateur dans les 24 heures. Les takers ayant un bon historique chez ce coordinateur n'en ont pas besoin. Dans les paramètres, vous pouvez activer son paiement automatique.
 
 #### Qu'est-ce qui incite le coordinateur à agir honnêtement ?
 

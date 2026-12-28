@@ -79,4 +79,52 @@ void main() {
       contains('refund invoice in veks.li.'),
     );
   });
+
+  test('no-fault ruling tells the taker about the bond', () {
+    final withBond = CoordinatorDisputeCase(
+      offer: offer,
+      stateHistory: const [],
+      makerRefundInvoiceReady: false,
+      paymentBackendType: 'lightning',
+      paymentBackendAvailable: true,
+      makerRefundSats: 30011,
+      takerPayoutSats: 29800,
+      takerBond: const TakerBondInfo(
+        state: 'secured',
+        amountSats: 1500,
+        paymentHash: 'hash',
+      ),
+    );
+    expect(dispute.hasBondToRuleOn, isFalse);
+    expect(withBond.hasBondToRuleOn, isTrue);
+    final messages = rulingChatMessages(
+      withBond,
+      makerWins: true,
+      noFault: true,
+    );
+    expect(messages.maker, contains('refund of 30011 sats'));
+    expect(messages.taker, contains('nobody was at fault'));
+    expect(messages.taker, contains('bond of 1500 sats is returned'));
+
+    expect(
+      rulingChatMessages(withBond, makerWins: true).taker,
+      contains('bond of 1500 sats stays with the coordinator'),
+    );
+    final won = rulingChatMessages(withBond, makerWins: false);
+    expect(won.taker, contains('bond of 1500 sats is returned'));
+    // The deposit is between the taker and the coordinator.
+    expect(won.maker, isNot(contains('bond')));
+    expect(
+      rulingChatMessages(dispute, makerWins: true).taker,
+      isNot(contains('bond')),
+    );
+
+    final withoutBond = rulingChatMessages(
+      dispute,
+      makerWins: true,
+      noFault: true,
+    );
+    expect(withoutBond.taker, contains('nobody was at fault'));
+    expect(withoutBond.taker, isNot(contains('bond')));
+  });
 }
