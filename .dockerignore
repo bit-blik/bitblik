@@ -4,6 +4,7 @@
 
 # Dart/Flutter build outputs
 **/build/
+dist/
 **/.dart_tool/
 **/.pub-cache/
 **/.pub/

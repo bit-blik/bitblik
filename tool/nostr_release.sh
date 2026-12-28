@@ -1,24 +1,30 @@
 #!/usr/bin/env bash
-# Publish finished GitHub releases to nostr. See packages/app/RELEASE.md.
+# Publish the files that tool/release.sh built to nostr. See
+# packages/app/RELEASE.md.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: tool/nostr_release.sh TARGET VERSION [FLAVOR...] [options]
+Usage: tool/nostr_release.sh PART VERSION [FLAVOR...] [options]
 
   apps VERSION [FLAVOR...]   Android apps: repository releases and Zapstore
+  cli VERSION                command line programs for Linux
   web VERSION [FLAVOR...]    web app Docker images
+  bot VERSION                Telegram bot Docker image
   coordinator VERSION        coordinator Docker image
+  dashboard VERSION          coordinator dashboard Docker image
 
 FLAVOR is bitblik, bitway, bittwint or veksli; all four when omitted.
+tool/release.sh builds the files and runs this script.
 
-  --dry-run             prepare and check everything, publish nothing
+  --dry-run             check everything, publish nothing
+  --all-abis            publish the apps for 32-bit ARM and x86_64 as well
   --nsec-file PATH      sign with the key in this file
   --nbunksec-file PATH  sign with the remote signer in this file
   -h, --help            show help
 
 Without a key file, ngit signs with its saved account for the project key.
-Environment: BLOSSOM_SERVERS, space separated, for the image files.
+Environment: BLOSSOM_SERVERS, space separated, for the files.
 EOF
 }
 
@@ -27,48 +33,53 @@ die() { echo "Error: $*" >&2; exit 1; }
 # Anything signed by another key is refused, by ngit too.
 npub="${NOSTR_RELEASE_NPUB:-npub1k3g092rlzvn7nftz3jte9pkx63zp705nh78r6hjpjm55fjg7r2cqx8stj3}"
 repo="${NOSTR_RELEASE_REPO:-nostr://$npub/relay.ngit.dev/bitblik}"
-github="${NOSTR_RELEASE_GITHUB:-https://github.com/bit-blik}"
-registry="${NOSTR_RELEASE_REGISTRY:-ghcr.io/bit-blik}"
-gateway=ncontainer.io
-read -ra blossom_servers <<< "${BLOSSOM_SERVERS:-https://relay.ngit.dev https://nostr.download https://blossom.primal.net}"
 # Certificate that signs the released APKs.
-apk_certificate=c83910578a7ba420432543f53590baab76405c57a2a9ac535fcdf01e35f94e88
+apk_certificate="${NOSTR_RELEASE_CERTIFICATE:-c83910578a7ba420432543f53590baab76405c57a2a9ac535fcdf01e35f94e88}"
+source_url=https://gitworkshop.dev/bitblik.app/relay.ngit.dev/bitblik
+gateway=ncontainer.io
 declare -A app_ids=([bitblik]=app.bitblik [bitway]=me.bitway [bittwint]=app.bittwint [veksli]=li.veks)
 
 dry_run=false
+abis=(arm64-v8a)
 signer=(--signer "$npub")
 args=()
 while (($#)); do
   case "$1" in
     --dry-run) dry_run=true; shift ;;
-    --nsec-file | --nbunksec-file) signer=("$1" "${2:?$1 needs a path}"); shift 2 ;;
+    --all-abis) abis=(arm64-v8a armeabi-v7a x86_64); shift ;;
+    --nsec-file | --nbunksec-file) signer=("$1" "$(realpath "${2:?$1 needs a path}")"); shift 2 ;;
     -h | --help) usage; exit 0 ;;
     -*) usage >&2; die "unknown option $1" ;;
     *) args+=("$1"); shift ;;
   esac
 done
 ((${#args[@]} >= 2)) || { usage >&2; exit 2; }
-target="${args[0]}"
+part="${args[0]}"
 version="${args[1]#v}"
 flavors=("${args[@]:2}")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || die "'$version' is not a version"
 
-case "$target" in
+tag="v$version"
+changelog=packages/app/CHANGELOG.md
+servers="https://relay.ngit.dev https://nostr.download"
+case "$part" in
+  # Zapstore's own server already holds the earlier APKs.
+  apps) servers="https://cdn.zapstore.dev https://relay.ngit.dev" ;;
+  cli | web | bot) ;;
+  coordinator | dashboard) tag="coordinator-v$version"; changelog=packages/coordinator/CHANGELOG.md ;;
+  *) usage >&2; die "unknown part '$part'" ;;
+esac
+case "$part" in
   apps | web)
-    tag="v$version"
-    changelog=packages/app/CHANGELOG.md
     ((${#flavors[@]})) || flavors=(bitblik bitway bittwint veksli)
     for flavor in "${flavors[@]}"; do
       [[ -n "${app_ids[$flavor]:-}" ]] || die "unknown flavor '$flavor'"
     done
     ;;
-  coordinator)
-    tag="coordinator-v$version"
-    changelog=packages/coordinator/CHANGELOG.md
-    ((${#flavors[@]} == 0)) || die "the coordinator has no flavors"
-    ;;
-  *) usage >&2; die "unknown target '$target'" ;;
+  *) ((${#flavors[@]} == 0)) || die "$part has no flavors" ;;
 esac
+server_args=()
+for server in ${BLOSSOM_SERVERS:-$servers}; do server_args+=(--blossom-server "$server"); done
 
 channel=main
 [[ "$version" != *-* ]] || channel=beta
@@ -77,10 +88,13 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 for tool in git jq ngit; do
   command -v "$tool" >/dev/null || die "$tool is required"
 done
-commit="$(git rev-parse -q --verify "refs/tags/$tag^{commit}")" ||
-  die "git tag $tag not found; run: git fetch origin tag $tag"
+commit="$(git rev-parse -q --verify "refs/tags/$tag^{commit}")" || die "git tag $tag not found"
+# ngit takes only files named relative to the repository.
+dist="dist/$tag"
+[[ -d "$dist" ]] || die "$PWD/$dist does not exist; build it with tool/release.sh"
 
-work="$(mktemp -d)"
+# Next to the built files, so that the images can be linked instead of copied.
+work="$(mktemp -d -p "$dist" publish.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 
 # The changelog as released. A pre-release uses the entry of its version.
@@ -95,7 +109,7 @@ summary() {
   jq -r '.result
     | ((.publication.relays // .relays // [])[]
         | "  \(.url): \(if .accepted == true or .status == "complete" then "ok" else "INCOMPLETE" end)"),
-      ([(.blobs // [])[].servers[]] | group_by(.server // .url)[]
+      ([(.blobs // .blossom.uploads // [])[] | (.servers // .operations // [])[]] | group_by(.server // .url)[]
         | "  \(.[0].server // .[0].url): \(map(select(.status == "stored" or .status == "already_present")) | length) of \(length) files")' "$1"
 }
 
@@ -122,80 +136,7 @@ publish_release() { # MANIFEST APP_ID
   if $dry_run; then jq . "$1"; fi
   run_ngit "$work/release-$2.json" release publish "$version" --app "$2" \
     --manifest "$1" --notes-file "$work/notes.md" --channel "$channel" \
-    --commit "$commit"
-}
-
-prepare_app() { # FLAVOR
-  local flavor="$1" id="${app_ids[$1]}" apk="$work/$1.apk"
-  local url="$github/$flavor/releases/download/$tag/$flavor-app-android-arm64-v8a.apk"
-  curl -fsSL --retry 3 -o "$apk" "$url" || die "could not download $url"
-  zsp utils extract-apk "$apk" > "$work/$flavor.apk.json" || die "$url is not a valid APK"
-  jq -e --arg id "$id" --arg version "$version" --arg certificate "$apk_certificate" \
-    --arg url "$url" --arg npub "$npub" '.apk
-    | if .package_id != $id then error("package is \(.package_id), not \($id)")
-      elif .version_name != $version then error("APK version is \(.version_name), not \($version)")
-      elif .certificate_hash != $certificate then error("signed with another certificate: \(.certificate_hash)")
-      else {
-        schema: 1, application: $id, pubkey: $npub,
-        publication: {zapstore_relay: true},
-        assets: [{
-          source: $url,
-          mime: "application/vnd.android.package-archive",
-          platforms: [.architectures[] | "android-\(.)"],
-          min_platform_version: "\(.min_sdk)",
-          target_platform_version: "\(.target_sdk)",
-          android: {version_code, certificate_sha256: [.certificate_hash]}
-        }]
-      } end' "$work/$flavor.apk.json" > "$work/$flavor.json" || die "$url was refused"
-  rm "$apk"
-  echo "  $flavor: ok"
-}
-
-apps() {
-  command -v zsp >/dev/null || die "zsp is required: https://github.com/zapstore/zsp"
-  echo "Downloading and checking APKs"
-  local pids=() flavor pid
-  for flavor in "${flavors[@]}"; do prepare_app "$flavor" & pids+=($!); done
-  for pid in "${pids[@]}"; do wait "$pid" || die "nothing was published"; done
-  for flavor in "${flavors[@]}"; do publish_release "$work/$flavor.json" "${app_ids[$flavor]}"; done
-}
-
-skopeo_copy() { # SOURCE TAG - into the layout $work/layout
-  if command -v skopeo >/dev/null; then
-    skopeo copy --quiet --all --preserve-digests "${1//@layout/$work/layout}" "oci:$work/layout:$2"
-  else
-    # In rootless Docker the container's root is this user already.
-    local user=(--user "$(id -u):$(id -g)")
-    [[ "$(docker info -f '{{.SecurityOptions}}')" != *rootless* ]] || user=()
-    docker run --rm "${user[@]}" -e TMPDIR=/work -v "$work:/work" \
-      quay.io/skopeo/stable:v1.25.1 copy --quiet --all --preserve-digests \
-      "${1//@layout//work/layout}" "oci:/work/layout:$2"
-  fi
-}
-
-# Adds an image to the layout under the given tags, and its platforms to
-# assets.jsonl. VARIANT may be empty.
-add_image() { # NAME SOURCE VARIANT TAG...
-  local name="$1" source="$2" variant="$3" first="$4" tag index
-  shift 4
-  echo "Fetching $source"
-  skopeo_copy "docker://$source" "$first" || die "could not copy $source"
-  for tag in "$@"; do skopeo_copy "oci:@layout:$first" "$tag"; done
-  index="$(jq -er --arg tag "$first" '.manifests[]
-    | select(.annotations["org.opencontainers.image.ref.name"] == $tag) | .digest' "$work/layout/index.json")"
-  # Skips the build attestations, whose platform is unknown.
-  jq -c --arg name "$name-$first" --arg variant "$variant" --arg server "${blossom_servers[0]}" '
-    {amd64: "linux-x86_64", arm64: "linux-aarch64"} as $platforms
-    | .manifests[] | select(.platform.os == "linux" and $platforms[.platform.architecture])
-    | {
-        source: "\($server)/\(.digest | ltrimstr("sha256:"))",
-        filename: "\($name)-linux-\(.platform.architecture).manifest.json",
-        mime: "application/vnd.oci.image.manifest.v1+json",
-        platforms: [$platforms[.platform.architecture]]
-      } + if $variant == "" then {} else {variant: $variant} end' \
-    "$work/layout/blobs/sha256/${index#sha256:}" >> "$work/assets.jsonl"
-  [[ -s "$work/assets.jsonl" ]] || die "$source has no image for linux"
-  printf '%s\n' "docker pull $gateway/$npub/$name:$first" >> "$work/pull"
+    --commit "$commit" "${server_args[@]}"
 }
 
 # ngit creates the application itself only in a repository without any.
@@ -212,39 +153,132 @@ ensure_application() { # APP_ID NAME SUMMARY
     "${platforms[@]}"
 }
 
-publish_images() { # NAME APP_ID TITLE SUMMARY
-  local servers=() server
-  for server in "${blossom_servers[@]}"; do servers+=(--blossom-server "$server"); done
-  echo "Publishing container $1"
-  run_ngit "$work/container.json" container publish "$1" --layout "$work/layout" --no-manifest \
-    --title "$3" --description "$4" --source https://github.com/bit-blik/bitblik "${servers[@]}"
-
-  { printf '\n## Docker\n\n```\n'; cat "$work/pull"; printf '```\n'; } >> "$work/notes.md"
-  jq -s --arg id "$2" --arg npub "$npub" '{
+# Publishes the files listed in assets.jsonl.
+publish_assets() { # APP_ID NAME SUMMARY
+  jq -s --arg id "$1" --arg npub "$npub" '{
     schema: 1, application: $id, pubkey: $npub,
     publication: {add_application_platforms: true}, assets: .
-  }' "$work/assets.jsonl" > "$work/images.json"
-  ensure_application "$2" "$3" "$4"
-  publish_release "$work/images.json" "$2"
+  }' "$work/assets.jsonl" > "$work/assets.json"
+  ensure_application "$1" "$2" "$3"
+  publish_release "$work/assets.json" "$1"
 }
 
-case "$target" in
+prepare_app() { # FLAVOR
+  local flavor="$1" id="${app_ids[$1]}" abi apk
+  for abi in "${abis[@]}"; do
+    apk="$dist/files/$flavor-app-android-$abi.apk"
+    [[ -f "$apk" ]] || die "$apk is missing; build it with tool/release.sh"
+    zsp utils extract-apk "$apk" > "$work/apk.json" || die "$apk is not a valid, signed APK"
+    # ngit reads version code, platforms and certificate from the APK itself.
+    jq -e --arg id "$id" --arg version "$version" --arg certificate "$apk_certificate" \
+      --arg apk "$apk" --arg abi "$abi" '.apk
+      | if .package_id != $id then error("package is \(.package_id), not \($id)")
+        elif .version_name != $version then error("APK version is \(.version_name), not \($version)")
+        elif .architectures != [$abi] then error("APK is for \(.architectures), not \($abi)")
+        elif .certificate_hash != $certificate then error("signed with another certificate: \(.certificate_hash)")
+        else {file: $apk, mime: "application/vnd.android.package-archive"} end' \
+      "$work/apk.json" >> "$work/$flavor.jsonl" || die "$apk was refused; nothing was published"
+  done
+  jq -s --arg id "$id" --arg npub "$npub" '{
+    schema: 1, application: $id, pubkey: $npub,
+    publication: {zapstore_relay: true, add_application_platforms: true}, assets: .
+  }' "$work/$flavor.jsonl" > "$work/$flavor.json"
+}
+
+apps() {
+  command -v zsp >/dev/null || die "zsp is required: https://github.com/zapstore/zsp"
+  local flavor
+  for flavor in "${flavors[@]}"; do prepare_app "$flavor"; done
+  echo "Checked the APKs of: ${flavors[*]}"
+  for flavor in "${flavors[@]}"; do publish_release "$work/$flavor.json" "${app_ids[$flavor]}"; done
+}
+
+cli() {
+  local flavor file mime
+  for flavor in bitblik bitway bittwint veksli; do
+    for mime in application/gzip application/vnd.debian.binary-package; do
+      file="$dist/files/$flavor-cli-linux-x64.tar.gz"
+      [[ $mime == application/gzip ]] || file="${file%.tar.gz}.deb"
+      [[ -f "$file" ]] || die "$file is missing; build it with tool/release.sh"
+      jq -nc --arg file "$file" --arg mime "$mime" --arg variant "$flavor" \
+        '{file: $file, mime: $mime, platforms: ["linux-x86_64"], variant: $variant}' >> "$work/assets.jsonl"
+    done
+  done
+  publish_assets app.bitblik.cli "BitBlik CLI" \
+    "Command line programs for BitBlik, BitWay, BitTwint and veks.li"
+}
+
+# Adds a built image to the container under the given tags, and its platforms
+# to assets.jsonl. VARIANT may be empty.
+add_image() { # CONTAINER IMAGE VARIANT TAG...
+  local container="$1" image="$dist/images/$2" variant="$3" first="$4" root
+  shift 3
+  [[ -f "$image/index.json" ]] || die "$image is missing; build it with tool/release.sh"
+  mkdir -p "$work/layout/blobs/sha256"
+  cp "$image/oci-layout" "$work/layout/"
+  cp -lf "$image"/blobs/sha256/* "$work/layout/blobs/sha256/"
+  jq -c '.manifests[] as $image | $ARGS.positional[] as $tag
+    | $image | {mediaType, digest, size, annotations: {"org.opencontainers.image.ref.name": $tag}}' \
+    "$image/index.json" --args "$@" >> "$work/tags.jsonl"
+  root="$(jq -er '.manifests | if length == 1 then .[0].digest else error("not one image") end' "$image/index.json")"
+  root="$work/layout/blobs/sha256/${root#sha256:}"
+  # An image for one platform has no list of platforms; its config names it.
+  if ! jq -e .manifests "$root" >/dev/null; then
+    jq -c --slurpfile config "$work/layout/blobs/sha256/$(jq -r '.config.digest | ltrimstr("sha256:")' "$root")" \
+      --arg digest "sha256:$(basename "$root")" \
+      '{manifests: [{digest: $digest, platform: ($config[0] | {os, architecture})}]}' "$root" > "$work/root.json"
+    root="$work/root.json"
+  fi
+  jq -c --arg name "$container-$first" --arg variant "$variant" --arg blobs "$work/layout/blobs/sha256" '
+    {amd64: "linux-x86_64", arm64: "linux-aarch64"} as $platforms
+    | .manifests[] | select(.platform.os == "linux" and $platforms[.platform.architecture])
+    | {
+        file: "\($blobs)/\(.digest | ltrimstr("sha256:"))",
+        filename: "\($name)-linux-\(.platform.architecture).manifest.json",
+        mime: "application/vnd.oci.image.manifest.v1+json",
+        platforms: [$platforms[.platform.architecture]]
+      } + if $variant == "" then {} else {variant: $variant} end' "$root" >> "$work/assets.jsonl"
+  [[ -s "$work/assets.jsonl" ]] || die "$image is not an image for linux"
+  printf '%s\n' "docker pull $gateway/$npub/$container:$first" >> "$work/pull"
+}
+
+publish_container() { # NAME TITLE SUMMARY
+  jq -s '{schemaVersion: 2, mediaType: "application/vnd.oci.image.index.v1+json", manifests: .}' \
+    "$work/tags.jsonl" > "$work/layout/index.json"
+  echo "Publishing container $1"
+  run_ngit "$work/container.json" container publish "$1" --layout "$work/layout" --no-manifest \
+    --title "$2" --description "$3" --source "$source_url" "${server_args[@]}"
+  { printf '\n## Docker\n\n```\n'; cat "$work/pull"; printf '```\n'; } >> "$work/notes.md"
+}
+
+tags=("$version")
+[[ $channel != main ]] || tags+=(latest)
+case "$part" in
   apps) apps ;;
+  cli) cli ;;
   web)
+    text="Web app for BitBlik, BitWay, BitTwint and veks.li, as a Docker image"
     for flavor in "${flavors[@]}"; do
       tags=("$version-$flavor")
       [[ $channel != main ]] || tags+=("$flavor")
-      add_image app-web "$registry/app-web:$version-$flavor-release" "$flavor" "${tags[@]}"
+      add_image app-web "app-web-$flavor" "$flavor" "${tags[@]}"
     done
-    publish_images app-web app.bitblik.web "BitBlik web app" \
-      "Web app for BitBlik, BitWay, BitTwint and veks.li, as a Docker image"
+    publish_container app-web "BitBlik web app" "$text"
+    publish_assets app.bitblik.web "BitBlik web app" "$text"
     ;;
   coordinator)
-    tags=("$version")
-    [[ $channel != main ]] || tags+=(latest)
-    add_image coordinator "$registry/coordinator:$version" "" "${tags[@]}"
-    publish_images coordinator app.bitblik.coordinator "BitBlik coordinator" \
-      "Server that runs BitBlik offers, as a Docker image"
+    text="Server that runs BitBlik offers, as a Docker image"
+    add_image coordinator coordinator "" "${tags[@]}"
+    publish_container coordinator "BitBlik coordinator" "$text"
+    publish_assets app.bitblik.coordinator "BitBlik coordinator" "$text"
+    ;;
+  bot)
+    add_image telegram-bot telegram-bot "" "${tags[@]}"
+    publish_container telegram-bot "BitBlik Telegram bot" "Announces new BitBlik offers in Telegram"
+    ;;
+  dashboard)
+    add_image coordinator-dashboard coordinator-dashboard "" "${tags[@]}"
+    publish_container coordinator-dashboard "BitBlik coordinator dashboard" "Statistics of a BitBlik coordinator"
     ;;
 esac
 if $dry_run; then echo "Dry run: nothing was published."; fi
