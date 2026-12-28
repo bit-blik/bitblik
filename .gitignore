@@ -9,3 +9,4 @@
 /packages/telegram_bot/.env
 /packages/telegram_bot/telegram_bot_state.json
 /pubspec_overrides.yaml
+/dist/

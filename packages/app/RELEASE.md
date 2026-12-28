@@ -107,10 +107,9 @@ provider short name.
 
 ## Android
 
-- push new tag to github with the version number
-- wait for github action to build the apk and upload it to the releases page
-- adjust github release changelog/what's new
-- publish to Zapstore and the nostr repository, see [nostr releases](#nostr-releases)
+- build and publish with `tool/release.sh app <version>`, see [nostr releases](#nostr-releases)
+- pushing the version tag to GitHub as well still starts `release.yml`, which builds
+  the APKs and the CLI for Linux, macOS and Windows there
 
 ## Web
 
@@ -119,48 +118,77 @@ provider short name.
 
 ## nostr releases
 
-`tool/nostr_release.sh`, in the repository root, publishes what a finished GitHub
-release contains. It builds nothing.
+Releases are tested and built on your own computer and published to nostr. No
+other build service is involved.
 
-| Command | Publishes |
+```bash
+git tag v0.12.0
+tool/release.sh app 0.12.0             # test, build, and show what would be published
+tool/release.sh app 0.12.0 --publish   # publish exactly those files
+git push nostr v0.12.0
+```
+
+| Command | Parts |
 | --- | --- |
-| `tool/nostr_release.sh apps 0.12.0` | the Android apps of all four flavors, to Zapstore and the nostr repository |
-| `tool/nostr_release.sh web 0.12.0` | the web app Docker images of all four flavors |
-| `tool/nostr_release.sh coordinator 0.14.0` | the coordinator Docker image |
+| `tool/release.sh app 0.12.0` | `apps` Android apps of all four flavors, to Zapstore and the nostr repository<br>`cli` command line programs for Linux<br>`web` web app Docker images of all four flavors<br>`bot` Telegram bot Docker image |
+| `tool/release.sh coordinator 0.14.0` | `coordinator` and `dashboard` Docker images, see [the coordinator's release process](../coordinator/RELEASE.md) |
 
-Add flavors to publish only those: `tool/nostr_release.sh apps 0.12.0 bitway veksli`.
-Add `--dry-run` to download and check everything and see what would be published.
+Name parts to build only those: `tool/release.sh app 0.12.0 apps cli`.
 
-It needs [`ngit`](https://ngit.dev) 3.3 or newer, `jq` and `curl`, plus
-[`zsp`](https://github.com/zapstore/zsp) for the apps and `skopeo` or Docker for
-the images. Fetch the release tag first: `git fetch origin tag v0.12.0`.
+The script works on a clean checkout of the tag, so uncommitted changes never end
+up in a release. It keeps the results in `dist/<tag>`; running it again builds and
+publishes only what is missing. Delete that folder to start over or to free the
+space. The Docker images are built by an own builder with up to 20 GB of cache;
+`docker buildx rm bitblik-release` removes it.
 
-**Signing.** By default ngit signs with the account it has saved for the project
+**Tools.** Flutter, the Android SDK, Docker with buildx,
+[`ngit`](https://ngit.dev) 3.3 or newer, [`zsp`](https://github.com/zapstore/zsp),
+`jq` and `dpkg-deb`.
+
+**Android signing key.** Create `~/.config/bitblik/key.properties`, readable only
+by you, or set `ANDROID_KEY_PROPERTIES` to another file:
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Every APK must have the right package, version and certificate before anything is
+published. With another key, installed apps could not be updated.
+
+**nostr key.** By default ngit signs with the account it has saved for the project
 key; add it once with `ngit account login`. Otherwise pass `--nsec-file` or
 `--nbunksec-file` with a file only you can read. Any other key is refused.
 
-**Apps.** Before anything is published, every APK must have the right package,
-version and signing certificate. The release links to the APK on GitHub. Do not
-also run `zsp publish` for the same version: the two would replace each other.
+**Files.** They go to the servers in `BLOSSOM_SERVERS` (space separated; the
+defaults are in `tool/nostr_release.sh`). Each server has its own size limit: an
+APK has about 80 MB, and the largest coordinator file over 100 MB. The result says
+how many files each server took; one full copy is enough.
 
-**Images.** The files go to the servers in `BLOSSOM_SERVERS` (space separated;
-the default is in the script). Each server has its own size limit, and the
-largest coordinator file is over 100 MB. The result says how many files each
-server took; one full copy is enough. Users then run, for example:
+**Android versions.** Only the APK for 64-bit ARM is published, as is usual on
+Zapstore. `--all-abis` adds 32-bit ARM and x86_64 to the same release;
+how the Zapstore app deals with that is untested.
+
+**Docker images.** Users run, for example:
 
 ```bash
-docker pull ncontainer.io/npub1k3g092rlzvn7nftz3jte9pkx63zp705nh78r6hjpjm55fjg7r2cqx8stj3/coordinator:0.14.0
 docker pull ncontainer.io/npub1k3g092rlzvn7nftz3jte9pkx63zp705nh78r6hjpjm55fjg7r2cqx8stj3/app-web:0.12.0-bitblik
 ```
 
-`coordinator:latest` and `app-web:<flavor>` follow the newest published version.
-A pre-release such as `0.15.0-rc1` does not move them and goes to the `beta`
-channel.
+`app-web:<flavor>` and `latest` of the other images follow the newest published
+version. A pre-release such as `0.13.0-rc1` does not move them and goes to the
+`beta` channel.
 
-If a run fails halfway, run the same command again. A release that is already on
-nostr is left as it is.
+**Not covered.** iOS needs a Mac, see [iOS](#ios). The CLI for macOS and Windows
+has to be built on those systems.
 
-Tests: `python3 -m unittest discover -s tool -p 'test_*.py'`
+### Checks without a release
+
+`tool/ci.sh` analyzes all packages and runs all tests, including those that need a
+database. Run it before you merge. It executes the code it checks: do not run it on
+a contribution you have not read, on a computer that holds your keys.
 
 ## nsite
 
