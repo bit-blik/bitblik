@@ -1,14 +1,17 @@
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as image;
-import 'package:pretty_qr_code/pretty_qr_code.dart';
+import 'package:qr/qr.dart';
 
 /// Generates the same lossless image used by the preview and gallery export.
 /// Four white modules surround the symbol; every module occupies whole pixels.
 Uint8List renderTwintQrPng(String payload) {
   if (payload.isEmpty) throw ArgumentError.value(payload, 'payload');
   final qr = QrImage(
-    QrCode.fromData(data: payload, errorCorrectLevel: QrErrorCorrectLevel.M),
+    QrCode(
+      payload: QrPayload.fromString(payload),
+      errorCorrectLevel: QrErrorCorrectLevel.medium,
+    ),
   );
   const quietZone = 4;
   const scale = 16;

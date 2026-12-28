@@ -67,6 +67,7 @@ class _StubNwc extends Fake implements Nwc {
   PayInvoiceResponse? paymentResponse;
   String? lookedUpInvoice;
   int? holdInvoiceExpiry;
+  int? holdInvoiceCltvDelta;
 
   @override
   Future<NwcConnection> connect(
@@ -100,9 +101,11 @@ class _StubNwc extends Fake implements Nwc {
     String? descriptionHash,
     int? expiry,
     required String paymentHash,
+    int? minCltvExpiryDelta,
     Duration? timeout,
   }) async {
     holdInvoiceExpiry = expiry;
+    holdInvoiceCltvDelta = minCltvExpiryDelta;
     return MakeInvoiceResponse(
       type: 'incoming',
       invoice: _invoice,
@@ -168,6 +171,20 @@ void main() {
     await service.createHoldInvoice(
         amountSats: 1000, memo: 'test', paymentHashHex: _paymentHash);
     expect(nwc.holdInvoiceExpiry, 3600);
+  });
+
+  test('asks the wallet for a hold long enough for a trade', () async {
+    await service.createHoldInvoice(
+        amountSats: 1000, memo: 'test', paymentHashHex: _paymentHash);
+    expect(nwc.holdInvoiceCltvDelta, 144);
+  });
+
+  test('reports the settle deadline of an accepted hold', () async {
+    nwc.response =
+        _lookup(type: 'incoming', state: 'accepted', settleDeadline: 980676);
+    final result = await service.lookupInvoice(paymentHashHex: _paymentHash);
+    expect(result.status, InvoiceStatus.ACCEPTED);
+    expect(result.settleDeadline, 980676);
   });
 
   test('does not treat an unpaid pending incoming invoice as accepted',

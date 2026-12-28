@@ -10,3 +10,42 @@ workspace:
   - packages/coordinator
   - packages/core
   - packages/telegram_bot
+
+# ndk_core is not published yet, so the whole NDK family comes from one NDK
+# master commit (relaystr/ndk master, 2026-12-15).
+dependency_overrides:
+  ndk:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk
+      ref: 095a187bb70ac3985b52202bf00636b334654192
+  ndk_core:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk_core
+      ref: 095a187bb70ac3985b52202bf00636b334654192
+  ndk_blossom:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk_blossom
+      ref: 095a187bb70ac3985b52202bf00636b334654192
+  ndk_cashu:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk_cashu
+      ref: 095a187bb70ac3985b52202bf00636b334654192
+  ndk_flutter:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/ndk_flutter
+      ref: 095a187bb70ac3985b52202bf00636b334654192
+  ndk_drift:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/drift
+      ref: 095a187bb70ac3985b52202bf00636b334654192
+  ndk_objectbox:
+    git:
+      url: https://github.com/relaystr/ndk.git
+      path: packages/objectbox
+      ref: 095a187bb70ac3985b52202bf00636b334654192

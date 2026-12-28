@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
+import 'hold_invoice_fixture.dart';
 import 'test_mocks.mocks.dart';
 
 http.Response _rateResponse(Uri url) {
@@ -41,7 +42,7 @@ void _stubPayment(MockPaymentService payment) {
   )).thenAnswer((invocation) async {
     final hash =
         invocation.namedArguments[const Symbol('paymentHashHex')] as String;
-    return CreateHoldInvoiceResult(invoice: 'lnbc_test', paymentHash: hash);
+    return CreateHoldInvoiceResult(invoice: holdInvoice(), paymentHash: hash);
   });
   when(payment.subscribeToInvoiceUpdates(
     paymentHashHex: anyNamed('paymentHashHex'),

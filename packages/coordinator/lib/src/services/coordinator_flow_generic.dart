@@ -70,6 +70,9 @@ abstract class FlowAction {
   List<String> validate(
           FlowEngine engine, FlowState fromState, FlowTransition edge) =>
       const [];
+
+  /// Same, for an action listed in [state]'s own `do:`.
+  List<String> validateState(FlowState state) => const [];
 }
 
 /// Registry built from [allFlowActions]; throws on duplicate names.
@@ -125,6 +128,7 @@ class GenericOfferFlow {
   final Set<(String, String)> _runningPaymentStates = {};
   final Set<String> _manualPaymentRetries = {};
   final Map<String, Map<String, dynamic>> _paymentErrors = {};
+  Future<void>? _holdCheck;
   static const Duration _timeoutRetryBackoff = Duration(seconds: 30);
 
   static const Set<String> _validNip69 = {
@@ -188,8 +192,9 @@ class GenericOfferFlow {
         final impl = _flowActionRegistry[a];
         if (impl == null) {
           problems.add('state "${s.name}" do: unknown action "$a"');
-        } else if (impl.requiresCommittedState) {
-          committedActions.add(a);
+        } else {
+          if (impl.requiresCommittedState) committedActions.add(a);
+          problems.addAll(impl.validateState(s));
         }
       }
       if (committedActions.isNotEmpty &&
@@ -226,6 +231,8 @@ class GenericOfferFlow {
         }
       }
     }
+
+    problems.addAll(_holdProblems());
 
     if (problems.isNotEmpty) {
       throw StateError('Generic flow "${def.id}" is invalid:\n - '
@@ -573,8 +580,12 @@ class GenericOfferFlow {
       auditCtx.addAll({
         'decision': t.event,
         'decision_recipient': makerWins ? 'maker' : 'taker',
-        'decision_amount_sats':
-            makerWins ? amounts.makerRefundSats : amounts.takerPayoutSats,
+        // A maker ruling without a secured hold pays nothing: they have it back.
+        'decision_amount_sats': targetState != t.target
+            ? 0
+            : makerWins
+                ? amounts.makerRefundSats
+                : amounts.takerPayoutSats,
       });
     }
     final applied = await _c._dbService.updateOfferRawStatusIfCurrent(

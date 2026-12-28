@@ -1,5 +1,5 @@
 import 'dart:js' as js;
-import 'package:ndk/shared/logger/logger.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
 import 'group_links_constants.dart';
 
 /// Web-specific implementation for group links loaded from JavaScript config at runtime

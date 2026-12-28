@@ -13,6 +13,13 @@ states:
     initial: true
     transitions:
 $transition
+      - on: hold_deadline
+        to: returning
+  returning:
+    do: [cancel_hold_invoice]
+    transitions:
+      - on: auto
+        to: done
   done:
     terminal: true
 ''');
@@ -62,9 +69,74 @@ $transition
       final service = serviceFor('''
       - on: safe_action
         by: $actor
-        to: done
+        to: returning
 ''');
       await service.init();
     }
   });
+
+  test('startup rejects a state that can hold funds with no deadline exit',
+      () async {
+    final service = CoordinatorService(
+      MockDatabaseService(),
+      paymentServiceForTest: MockPaymentService(),
+      paymentSystemIdForTest: 'blik',
+      flowEngineForTest: FlowEngine.fromYaml('''
+id: no_deadline
+states:
+  funded:
+    initial: true
+    transitions:
+      - on: safe_action
+        by: maker
+        to: done
+  done:
+    terminal: true
+'''),
+    );
+    await expectLater(
+      service.init(),
+      throwsA(isA<StateError>().having((e) => e.toString(), 'message',
+          contains('state "funded" can hold the maker\'s payment'))),
+    );
+  });
+
+  test('startup rejects settling with no way out', () async {
+    final service = CoordinatorService(
+      MockDatabaseService(),
+      paymentServiceForTest: MockPaymentService(),
+      paymentSystemIdForTest: 'blik',
+      flowEngineForTest: FlowEngine.fromYaml('''
+id: no_on_fail
+states:
+  funded:
+    initial: true
+    transitions:
+      - on: hold_deadline
+        to: settling
+  settling:
+    do: [settle_offer_funds]
+    transitions:
+      - on: auto
+        to: done
+  done:
+    terminal: true
+'''),
+    );
+    await expectLater(
+      service.init(),
+      throwsA(isA<StateError>().having((e) => e.toString(), 'message',
+          contains('settle_offer_funds needs on_fail'))),
+    );
+  });
+
+  for (final system in ['blik', 'mbway', 'sk', 'twint']) {
+    test('startup accepts the shipped $system flow', () async {
+      await CoordinatorService(
+        MockDatabaseService(),
+        paymentServiceForTest: MockPaymentService(),
+        paymentSystemIdForTest: system,
+      ).init();
+    });
+  }
 }

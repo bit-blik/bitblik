@@ -125,6 +125,27 @@ Audit history records the signed actor, decision transition, timestamps,
 amounts, and non-secret facts. It never stores chat plaintext, evidence URLs or
 keys, invoices, preimages, or image bytes.
 
+## Hold invoice deadline
+
+A wallet must return a held payment at a fixed block height. The coordinator
+therefore:
+
+- asks for a final CLTV delta of 144 blocks, reads it back from the invoice, and
+  refuses to create the offer when the wallet gave less;
+- shows the payment code only after the wallet confirms the hold with at least
+  60 blocks left;
+- checks every open offer once a minute. With 36 blocks left it returns a hold
+  whose code was never shown, and settles any other into a dispute. The same
+  happens six hours after creation when the wallet reports no deadline.
+
+A dispute with an empty `settled_at` means the wallet returned the hold to the
+maker before it could be settled (`HOLD LOST` in the log). A ruling for the
+maker then cancels the offer and pays nothing. A ruling for the taker is paid
+from the coordinator's own balance.
+
+These checks need the coordinator and its wallet to be running. If either is
+down until the deadline (about 100 blocks after payment), the hold is lost.
+
 ## Retention
 
 After resolution, conversation history is read-only. BitBlik does not copy chat

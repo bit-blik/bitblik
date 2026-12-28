@@ -22,7 +22,7 @@ permissions:
   packages: write
 
 env:
-  FLUTTER_VERSION: "3.47.0"
+  FLUTTER_VERSION: "3.50.1"
   RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
 
 jobs:
@@ -30,6 +30,16 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      # A manual run without release_tag falls back to the branch name, which
+      # would publish a release and create a tag named e.g. "main".
+      - name: Reject release tags that are not versions
+        shell: bash
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$RELEASE_TAG' is not vX.Y.Z or vX.Y.Z-suffix. Run from a version tag or set release_tag."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - name: Verify app and CLI release versions

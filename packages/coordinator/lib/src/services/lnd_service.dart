@@ -1,6 +1,7 @@
 // For hex encoding
 import 'dart:async'; // Required for Stream
 import 'dart:io';
+import 'dart:math' show min;
 import 'dart:typed_data'; // Required for Uint8List
 import 'package:grpc/grpc.dart';
 // Add path dependency if not already there
@@ -8,6 +9,7 @@ import 'package:fixnum/fixnum.dart'; // Import fixnum for Int64
 import 'package:dotenv/dotenv.dart';
 import 'package:bolt11_decoder/bolt11_decoder.dart';
 
+import 'hold_invoice_policy.dart';
 import 'payment_service.dart'; // Import the interface
 import '../models/cancel_invoice_result.dart';
 import '../models/invoice_status.dart';
@@ -147,7 +149,7 @@ class LndService implements PaymentService {
         _hexToBytes(paymentHashHex); // Use top-level helper
     final request = AddHoldInvoiceRequest()
       ..memo = memo
-      ..cltvExpiry = Int64(80)
+      ..cltvExpiry = Int64(kMinHoldCltvDelta)
       ..hash = paymentHashBytes
       ..value = Int64(amountSats)
       ..private = true
@@ -412,6 +414,26 @@ class LndService implements PaymentService {
     }
   }
 
+  /// LND cancels an accepted hold this many blocks before its HTLC expires
+  /// (DefaultHoldInvoiceExpiryDelta).
+  static const int _holdExpiryDelta = 12;
+
+  @override
+  Future<int?> getBlockHeight() async {
+    if (_lightningClient == null) throw StateError('LND not connected.');
+    return (await _lightningClient!.getInfo(GetInfoRequest())).blockHeight;
+  }
+
+  /// The earliest expiry among the HTLCs held for [invoice], minus LND's margin.
+  static int? settleDeadlineOf(Invoice invoice) {
+    final heights = [
+      for (final htlc in invoice.htlcs)
+        if (htlc.state == InvoiceHTLCState.ACCEPTED && htlc.expiryHeight > 0)
+          htlc.expiryHeight,
+    ];
+    return heights.isEmpty ? null : heights.reduce(min) - _holdExpiryDelta;
+  }
+
   @override
   Future<InvoiceDetails> lookupInvoice({required String paymentHashHex}) async {
     if (_lightningClient == null) throw StateError('LND not connected.');
@@ -432,6 +454,7 @@ class LndService implements PaymentService {
         expiresAt: lndInvoice.creationDate.toInt() +
             lndInvoice.expiry.toInt(), // LND expiry is duration from creation
         status: _mapLndInvoiceStateToStatus(lndInvoice.state),
+        settleDeadline: settleDeadlineOf(lndInvoice),
         preimage: lndInvoice.rPreimage.isNotEmpty
             ? String.fromCharCodes(lndInvoice.rPreimage)
             : null, // LND returns bytes

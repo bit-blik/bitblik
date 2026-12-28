@@ -10,6 +10,10 @@
 # - `on: auto` transitions are detached/internal attempts.
 # - State-level `do:` runs after the state commit. Escrow actions gate the
 #   state's sole auto completion edge and retry from the durable state.
+# - `on: hold_deadline` fires when the maker's hold invoice is close to the block
+#   at which the wallet must return it (or is already gone). Every state before
+#   settlement declares one: return the hold while the code is still unused,
+#   settle it into a dispute once somebody may have paid.
 #
 # Initial state: funded. The maker supplies the TWINT artifact at offer creation:
 # a 5-digit online code or a scanned CHF shop QR payload. Category-specific
@@ -32,13 +36,16 @@ states:
       Hold invoice confirmed. Offer carries the maker's online TWINT code or
       full shop QR payload and is open.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: cancelling
       - on: cancel_offer
         by: maker
         do: [clear_taker_fields]
         to: cancelling
       - on: reserve_offer
         by: taker
-        do: [reserve_taker, accept_taker_invoice, send_twint_code_to_taker]
+        do: [assert_hold_live, reserve_taker, accept_taker_invoice, send_twint_code_to_taker]
         to: reserved
       - on: timeout
         after: $code_validity # 5 min for online codes and shop QR payloads
@@ -52,6 +59,9 @@ states:
     description: >
       Offer expired or maker cancelled
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: cancelling
       - on: enter_new_twint
         by: maker
         # Shop QR replacement must match the funded CHF amount before any
@@ -72,6 +82,8 @@ states:
       Taker holds the slot; the coordinator reveals the TWINT code so the taker
       can pay it in their app.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -96,6 +108,8 @@ states:
     description: >
       Reservation expired.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -122,6 +136,8 @@ states:
       Taker reports payment. Maker must verify receipt and rule. Maker silence
       auto-confirms in the taker's favour.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]

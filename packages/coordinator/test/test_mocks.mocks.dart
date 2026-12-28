@@ -1008,6 +1008,16 @@ class MockPaymentService extends _i1.Mock implements _i14.PaymentService {
       ) as _i11.Future<_i7.InvoiceDetails>);
 
   @override
+  _i11.Future<int?> getBlockHeight() => (super.noSuchMethod(
+        Invocation.method(
+          #getBlockHeight,
+          [],
+        ),
+        returnValue: _i11.Future<int?>.value(),
+        returnValueForMissingStub: _i11.Future<int?>.value(),
+      ) as _i11.Future<int?>);
+
+  @override
   _i11.Future<_i6.PayInvoiceResult?> reconcileOutgoingPayment(
           {required String? invoice}) =>
       (super.noSuchMethod(
@@ -1224,6 +1234,16 @@ class MockCombinedPaymentService extends _i1.Mock
           ),
         )),
       ) as _i11.Future<_i7.InvoiceDetails>);
+
+  @override
+  _i11.Future<int?> getBlockHeight() => (super.noSuchMethod(
+        Invocation.method(
+          #getBlockHeight,
+          [],
+        ),
+        returnValue: _i11.Future<int?>.value(),
+        returnValueForMissingStub: _i11.Future<int?>.value(),
+      ) as _i11.Future<int?>);
 
   @override
   _i11.Future<_i6.PayInvoiceResult?> reconcileOutgoingPayment(

@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
+import 'hold_invoice_fixture.dart';
 import 'test_mocks.mocks.dart';
 
 const payload = 'Q4SIXZB8VXJ5000000000710CHF00025837';
@@ -100,7 +101,7 @@ void main() {
       memo: anyNamed('memo'),
       paymentHashHex: anyNamed('paymentHashHex'),
     )).thenAnswer((call) async => CreateHoldInvoiceResult(
-          invoice: 'local-test-invoice',
+          invoice: holdInvoice(),
           paymentHash: call.namedArguments[#paymentHashHex] as String,
         ));
     when(pay.subscribeToInvoiceUpdates(
@@ -113,7 +114,7 @@ void main() {
       fiatCurrency: 'CHF',
       blikCode: payload,
     );
-    expect(result['holdInvoice'], 'local-test-invoice');
+    expect(result['holdInvoice'], holdInvoice());
     expect(result['fiatAmount'], 7.10);
     expect(result['fiatCurrency'], 'CHF');
     verify(pay.createHoldInvoice(

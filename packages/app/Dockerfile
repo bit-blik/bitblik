@@ -1,7 +1,7 @@
 # Build context: repo root (required for Dart workspace resolution)
 # Stage 1: Build the architecture-independent Flutter web application once on
 # the CI host. The runtime stage is then emitted for each target architecture.
-FROM --platform=$BUILDPLATFORM ghcr.io/gmeligio/flutter-android:3.47.0 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/gmeligio/flutter-android:3.50.1 AS build
 
 ARG APP_FLAVOR=bitblik
 ARG BUILD_MODE=release

@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:bitblik_core/core.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:ndk/shared/logger/logger.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
+import 'package:ndk_core/shared/logger/logger.dart';
+import 'package:ndk_core/shared/nips/nip19/nip19.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// SharedPreferences-backed [CoordinatorStore].

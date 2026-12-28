@@ -13,6 +13,10 @@ enum FlowTriggerType {
 
   /// Fires immediately on state entry (server-internal, no external input).
   auto,
+
+  /// Fired by the server when the maker's hold invoice is close to the block at
+  /// which the wallet must return it, or is already gone.
+  holdDeadline,
 }
 
 /// Who is allowed to initiate a [FlowTriggerType.userAction] transition.
@@ -24,6 +28,8 @@ FlowTriggerType _triggerFromOn(String raw) {
       return FlowTriggerType.timeout;
     case 'auto':
       return FlowTriggerType.auto;
+    case 'hold_deadline':
+      return FlowTriggerType.holdDeadline;
     default:
       return FlowTriggerType.userAction;
   }
@@ -55,8 +61,8 @@ class FlowTransition {
   /// For [FlowTriggerType.userAction] edges this IS the driving RPC method
   /// stored in yaml `on:` (see `rpc_methods.dart`, e.g. `reserve_offer`,
   /// `submit_blik`) — the executor dispatches an incoming wire RPC straight to
-  /// the matching event. [FlowTriggerType.auto] / [FlowTriggerType.timeout]
-  /// transitions have no event name in schema v2.
+  /// the matching event. [FlowTriggerType.auto] / [FlowTriggerType.timeout] /
+  /// [FlowTriggerType.holdDeadline] transitions have no event name in schema v2.
   final String? event;
 
   /// Required actor for a user action (`by:`). Null means unrestricted/internal.
@@ -202,6 +208,14 @@ class FlowState {
   FlowTransition? get timeoutTransition {
     for (final t in transitions) {
       if (t.trigger == FlowTriggerType.timeout) return t;
+    }
+    return null;
+  }
+
+  /// Where the offer goes when the maker's hold invoice is about to be lost.
+  FlowTransition? get holdDeadlineTransition {
+    for (final t in transitions) {
+      if (t.trigger == FlowTriggerType.holdDeadline) return t;
     }
     return null;
   }

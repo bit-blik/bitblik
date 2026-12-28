@@ -12,6 +12,9 @@ states:
       - on: auto
         do: []
         to: settled
+        # The wallet returned the hold to the maker: there is nothing to settle,
+        # so the coordinator must decide. Never retried forever.
+        on_fail: dispute
 
   settled:
     nip69: in-progress
@@ -74,18 +77,22 @@ states:
     transitions:
       - on: auto
         to: dispute
+        on_fail: dispute
 
   dispute:
     nip69: dispute
     description: >
-      Formal dispute with the hold invoice secured by the coordinator. The
+      Formal dispute. The hold invoice is secured by the coordinator, unless the
+      wallet had already returned it to the maker (settled_at is empty then). The
       coordinator rules: refund the maker or pay the taker. Evidence timing is
       an advertised coordinator policy, not an automatic state transition.
     transitions:
       - on: resolve_dispute_refund_maker
         by: coordinator
-        do: []
+        do: [require_secured_hold]
         to: refundingMaker
+        # The maker already has the hold back; refunding would pay them twice.
+        on_fail: cancelled
         reason: Coordinator ruled for the maker; awaiting the maker's exact-amount payout invoice.
       - on: resolve_dispute_pay_taker
         by: coordinator

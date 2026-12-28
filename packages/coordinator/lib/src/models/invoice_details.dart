@@ -23,6 +23,10 @@ class InvoiceDetails {
   /// alone, this is not a transport or availability failure.
   final bool notFound;
 
+  /// Block height by which an accepted hold must be settled; the wallet returns
+  /// the payment to the payer after it. Null when unknown.
+  final int? settleDeadline;
+
   InvoiceDetails({
     this.type,
     this.invoice,
@@ -40,6 +44,7 @@ class InvoiceDetails {
     this.error,
     this.hasAmbiguousHoldExpiry = false,
     this.notFound = false,
+    this.settleDeadline,
   });
 
   // Consider adding a factory constructor fromMap if needed, or toJson

@@ -4,7 +4,7 @@ import 'package:bitblik/src/screens/maker_flow/maker_amount_form.dart';
 import 'package:bitblik/src/services/api_service_nostr.dart';
 import 'package:bitblik/src/services/funding_payment.dart';
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

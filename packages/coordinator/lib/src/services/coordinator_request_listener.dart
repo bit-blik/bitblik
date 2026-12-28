@@ -12,7 +12,8 @@ class CoordinatorRequestListener {
   final Future<void> Function(Nip01Event) onRequest;
   final void Function(Object) onError;
   final Future<void> Function(
-      String requestId, List<String> relays, Duration timeout) waitUntilSent;
+          NdkResponse subscription, List<String> relays, Duration timeout)
+      waitUntilSent;
   final Duration readyTimeout;
   final Duration retryDelay;
   final _recent = LinkedHashSet<String>();
@@ -76,7 +77,7 @@ class CoordinatorRequestListener {
     final listener = next.stream.listen(_dispatch,
         onError: (Object error) => interruption(error), onDone: interruption);
     try {
-      await waitUntilSent(next.requestId, _desired, readyTimeout);
+      await waitUntilSent(next, _desired, readyTimeout);
       if (_closed || interrupted) {
         throw StateError('Coordinator request subscription ended before ready');
       }

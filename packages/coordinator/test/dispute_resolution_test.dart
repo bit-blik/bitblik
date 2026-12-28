@@ -5,6 +5,7 @@ import 'package:bitblik_coordinator/src/models/pay_offer_result.dart';
 import 'package:bitblik_coordinator/src/models/bolt12_offer_info.dart';
 import 'package:bitblik_coordinator/src/models/payment_status.dart';
 import 'package:bitblik_coordinator/src/models/outgoing_payment_attempt.dart';
+import 'package:bitblik_coordinator/src/models/invoice_status.dart';
 import 'package:bitblik_coordinator/src/services/coordinator_service.dart';
 import 'package:bitblik_coordinator/src/services/database_service.dart';
 import 'package:bitblik_core/core.dart';
@@ -13,6 +14,7 @@ import 'package:clock/clock.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
+import 'hold_invoice_fixture.dart';
 import 'test_mocks.mocks.dart';
 import 'outgoing_payment_attempt_stub.dart';
 
@@ -134,6 +136,7 @@ void main() {
       db = MockDatabaseService();
       stubOutgoingPaymentAttempts(db);
       payment = MockCombinedPaymentService();
+      stubHold(payment, status: InvoiceStatus.SETTLED);
       currentStatus = 'dispute';
       storedMakerInvoice = null;
       storedMakerOffer = null;

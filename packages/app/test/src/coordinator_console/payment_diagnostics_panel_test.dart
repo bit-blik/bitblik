@@ -1,7 +1,7 @@
 import 'package:bitblik/src/coordinator_console/dispute_case_repository.dart';
 import 'package:bitblik/src/coordinator_console/payment_diagnostics_panel.dart';
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 CoordinatorDisputeCase example({

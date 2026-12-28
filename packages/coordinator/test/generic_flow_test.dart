@@ -15,6 +15,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
+import 'hold_invoice_fixture.dart';
 import 'test_mocks.mocks.dart';
 import 'outgoing_payment_attempt_stub.dart';
 
@@ -385,9 +386,11 @@ void main() {
 
     setUp(() async {
       bdb = MockDatabaseService();
+      final wallet = MockPaymentService();
+      stubHold(wallet);
       bsvc = CoordinatorService(
         bdb,
-        paymentServiceForTest: MockPaymentService(),
+        paymentServiceForTest: wallet,
         clock: const Clock(),
         paymentSystemIdForTest: 'blik',
       );

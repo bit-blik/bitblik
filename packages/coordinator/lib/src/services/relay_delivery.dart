@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:ndk/ndk.dart';
-import 'package:ndk/domain_layer/entities/broadcast_state.dart';
+import 'package:ndk_core/domain_layer/entities/broadcast_state.dart';
 
 /// Complete on the first positive relay ACK, not the slowest relay. NDK's
 /// completion future also persists delivery tracking, so cleanup must wait for

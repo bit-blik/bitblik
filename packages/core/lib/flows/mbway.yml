@@ -10,6 +10,10 @@
 # - `on: auto` transitions are detached/internal attempts.
 # - State-level `do:` runs after the state commit. Escrow actions gate the
 #   state's sole auto completion edge and retry from the durable state.
+# - `on: hold_deadline` fires when the maker's hold invoice is close to the block
+#   at which the wallet must return it (or is already gone). Every state before
+#   settlement declares one: return the hold while the code is still unused,
+#   settle it into a dispute once somebody may have paid.
 #
 # Initial state: funded.
 
@@ -26,6 +30,9 @@ states:
     description: >
       Hold invoice confirmed. Offer is live and open for takers.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: cancel_offer
         by: maker
         do: [clear_taker_fields]
@@ -45,6 +52,9 @@ states:
     nip69: in-progress
     description: A taker holds the offer slot and must submit an MB WAY code.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: submit_blik
         by: taker
         do: [assert_assigned_taker, validate_code, reject_reused_code, resolve_taker_invoice, stamp_code_received_at]
@@ -66,8 +76,12 @@ states:
     description: >
       Taker submitted an MB WAY code. The maker has not yet fetched it.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: get_blik
         by: maker
+        do: [assert_hold_live]
         to: blikSentToMaker
         returns: blik_code
       - on: timeout
@@ -79,6 +93,8 @@ states:
     nip69: in-progress
     description: Maker has the code and must render a verdict.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -112,6 +128,8 @@ states:
     description: >
       Maker marked the code invalid before the taker reported a charge.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: mark_blik_charged
         by: taker
         do: [assert_assigned_taker, accept_taker_invoice, stamp_taker_charged_at]
@@ -135,6 +153,9 @@ states:
       The maker never fetched the code. The same taker may re-take or cancel;
       otherwise the offer is re-listed.
     transitions:
+      - on: hold_deadline
+        do: [clear_taker_fields]
+        to: expiring
       - on: reserve_offer
         by: taker
         do: [assert_assigned_taker, stamp_reserved_at]
@@ -154,6 +175,8 @@ states:
     description: >
       Maker had the code but did not respond within the confirmation window.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -180,6 +203,8 @@ states:
     description: >
       Taker reported the code was charged but the maker has not confirmed.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]
@@ -199,6 +224,8 @@ states:
     description: >
       Maker reported a bad code. Maker may still confirm, or open a formal dispute.
     transitions:
+      - on: hold_deadline
+        to: securingDispute
       - on: confirm_payment
         by: maker
         do: [stamp_maker_confirmed_at]

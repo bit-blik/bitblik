@@ -202,7 +202,7 @@ class BitblikRpcClient {
       _subscriptionStable = Timer(const Duration(seconds: 30), () {
         if (!_stopped &&
             identical(_subscription, subscription) &&
-            subscriptionHasOpenTransport(ndk, subscription.requestId, relays)) {
+            subscriptionHasOpenTransport(ndk, subscription, relays)) {
           _subscriptionFailures = 0;
         }
       });
@@ -383,7 +383,7 @@ class BitblikRpcClient {
           relayAccepted: relayAccepted,
           responsePathAvailable: _subscription != null &&
               subscriptionHasOpenTransport(
-                  ndk, _subscription!.requestId, responseTargets),
+                  ndk, _subscription!, responseTargets),
           duration: budget,
           cause: broadcastFailure,
         );
@@ -439,7 +439,7 @@ class BitblikRpcClient {
       }
       try {
         await awaitSubscriptionSent(
-            ndk, subscription.requestId, broadcastRelays, remaining());
+            ndk, subscription, broadcastRelays, remaining());
       } on TimeoutException {
         throw deadlineError();
       }

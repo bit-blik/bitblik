@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
+import 'hold_invoice_fixture.dart';
 import 'test_mocks.mocks.dart';
 
 class _SilentTelegramService extends TelegramService {
@@ -129,7 +130,7 @@ void main() {
         holdInvoiceAmounts
             .add(invocation.namedArguments[const Symbol('amountSats')] as int);
         return CreateHoldInvoiceResult(
-          invoice: 'lnbc_test_invoice',
+          invoice: holdInvoice(),
           paymentHash: invocation.namedArguments[const Symbol('paymentHashHex')]
               as String,
         );

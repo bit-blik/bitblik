@@ -1,5 +1,5 @@
 import 'package:bitblik_core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 IconData? categoryIconData(OfferCategory? category) {
   switch (category) {
