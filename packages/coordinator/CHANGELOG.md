@@ -1,3 +1,8 @@
+## [0.14.1] - 2026-12-29
+
+- fix: relays that can't be reached at startup, for example because they block the server's IP address, are logged once and not used until the next restart. Before, the coordinator tried them again every minute and filled the log with errors
+- change: startup takes about 20 seconds longer when a relay doesn't answer
+
 ## [0.14.0] - 2026-12-26
 
 Before you upgrade:
