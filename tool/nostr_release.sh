@@ -11,8 +11,7 @@ Usage: tool/nostr_release.sh PART VERSION [FLAVOR...] [options]
   cli VERSION                command line programs for Linux
   web VERSION [FLAVOR...]    web app Docker images
   bot VERSION                Telegram bot Docker image
-  coordinator VERSION        coordinator Docker image
-  dashboard VERSION          coordinator dashboard Docker image
+  coordinator VERSION        coordinator and dashboard Docker images, as one release
 
 FLAVOR is bitblik, bitway, bittwint or veksli; all four when omitted.
 tool/release.sh builds the files and runs this script.
@@ -68,7 +67,7 @@ case "$part" in
   # Zapstore's own server already holds the earlier APKs.
   apps) servers="https://cdn.zapstore.dev https://blossom.primal.net" ;;
   cli | web | bot) ;;
-  coordinator | dashboard) tag="coordinator-v$version"; changelog=packages/coordinator/CHANGELOG.md ;;
+  coordinator) tag="coordinator-v$version"; changelog=packages/coordinator/CHANGELOG.md ;;
   *) usage >&2; die "unknown part '$part'" ;;
 esac
 case "$part" in
@@ -172,6 +171,9 @@ publish_assets() { # APP_ID NAME SUMMARY
     schema: 1, application: $id, pubkey: $npub,
     publication: {add_application_platforms: true}, assets: .
   }' "$work/assets.jsonl" > "$work/assets.json"
+  if [[ -f "$work/pull" ]]; then
+    { printf '\n## Docker\n\n```\n'; cat "$work/pull"; printf '```\n'; } >> "$work/notes.md"
+  fi
   ensure_application "$1" "$2" "$3"
   publish_release "$work/assets.json" "$1"
 }
@@ -224,25 +226,25 @@ cli() {
 # Adds a built image to the container under the given tags, and its platforms
 # to assets.jsonl. VARIANT may be empty.
 add_image() { # CONTAINER IMAGE VARIANT TAG...
-  local container="$1" image="$dist/images/$2" variant="$3" first="$4" root
+  local container="$1" image="$dist/images/$2" variant="$3" first="$4" layout="$work/$1" root
   shift 3
   [[ -f "$image/index.json" ]] || die "$image is missing; build it with tool/release.sh"
-  mkdir -p "$work/layout/blobs/sha256"
-  cp "$image/oci-layout" "$work/layout/"
-  cp -lf "$image"/blobs/sha256/* "$work/layout/blobs/sha256/"
+  mkdir -p "$layout/blobs/sha256"
+  cp "$image/oci-layout" "$layout/"
+  cp -lf "$image"/blobs/sha256/* "$layout/blobs/sha256/"
   jq -c '.manifests[] as $image | $ARGS.positional[] as $tag
     | $image | {mediaType, digest, size, annotations: {"org.opencontainers.image.ref.name": $tag}}' \
-    "$image/index.json" --args "$@" >> "$work/tags.jsonl"
+    "$image/index.json" --args "$@" >> "$work/$container.tags"
   root="$(jq -er '.manifests | if length == 1 then .[0].digest else error("not one image") end' "$image/index.json")"
-  root="$work/layout/blobs/sha256/${root#sha256:}"
+  root="$layout/blobs/sha256/${root#sha256:}"
   # An image for one platform has no list of platforms; its config names it.
   if ! jq -e .manifests "$root" >/dev/null; then
-    jq -c --slurpfile config "$work/layout/blobs/sha256/$(jq -r '.config.digest | ltrimstr("sha256:")' "$root")" \
+    jq -c --slurpfile config "$layout/blobs/sha256/$(jq -r '.config.digest | ltrimstr("sha256:")' "$root")" \
       --arg digest "sha256:$(basename "$root")" \
       '{manifests: [{digest: $digest, platform: ($config[0] | {os, architecture})}]}' "$root" > "$work/root.json"
     root="$work/root.json"
   fi
-  jq -c --arg name "$container-$first" --arg variant "$variant" --arg blobs "$work/layout/blobs/sha256" '
+  jq -c --arg name "$container-$first" --arg variant "$variant" --arg blobs "$layout/blobs/sha256" '
     {amd64: "linux-x86_64", arm64: "linux-aarch64"} as $platforms
     | .manifests[] | select(.platform.os == "linux" and $platforms[.platform.architecture])
     | {
@@ -253,11 +255,11 @@ add_image() { # CONTAINER IMAGE VARIANT TAG...
       } + if $variant == "" then {} else {variant: $variant} end' "$root" >> "$work/assets.jsonl"
   [[ -s "$work/assets.jsonl" ]] || die "$image is not an image for linux"
   printf '%s\n' "docker pull $gateway/$npub/$container:$first" >> "$work/pull"
-  jq -r --arg image "$container/manifests/$first" '"\($image) \(.manifests[0].digest)"' "$image/index.json" >> "$work/images"
+  jq -r --arg image "$container/manifests/$first" '"\($image) \(.manifests[0].digest)"' "$image/index.json" >> "$work/$container.images"
 }
 
 # Asks the gateway for every published image, as Docker would.
-check_images() {
+check_images() { # CONTAINER
   local image digest try
   while read -r image digest; do
     for try in 1 2 3 4; do
@@ -270,17 +272,16 @@ check_images() {
       ((try == 4)) || sleep "${NOSTR_RELEASE_RETRY_SECONDS:-5}"
     done
     echo "Warning: $gateway does not serve ${image/\/manifests\//:} as published; docker pull will fail" >&2
-  done < "$work/images"
+  done < "$work/$1.images"
 }
 
 publish_container() { # NAME TITLE SUMMARY
   jq -s '{schemaVersion: 2, mediaType: "application/vnd.oci.image.index.v1+json", manifests: .}' \
-    "$work/tags.jsonl" > "$work/layout/index.json"
+    "$work/$1.tags" > "$work/$1/index.json"
   echo "Publishing container $1"
-  run_ngit "$work/container.json" container publish "$1" --layout "$work/layout" --no-manifest \
+  run_ngit "$work/container.json" container publish "$1" --layout "$work/$1" --no-manifest \
     --title "$2" --description "$3" --source "$source_url" "${container_relays[@]}" "${server_args[@]}"
-  $dry_run || check_images
-  { printf '\n## Docker\n\n```\n'; cat "$work/pull"; printf '```\n'; } >> "$work/notes.md"
+  $dry_run || check_images "$1"
 }
 
 tags=("$version")
@@ -301,16 +302,14 @@ case "$part" in
   coordinator)
     text="Server that runs BitBlik offers, as a Docker image"
     add_image coordinator coordinator "" "${tags[@]}"
+    add_image coordinator-dashboard coordinator-dashboard dashboard "${tags[@]}"
     publish_container coordinator "BitBlik coordinator" "$text"
+    publish_container coordinator-dashboard "BitBlik coordinator dashboard" "Statistics of a BitBlik coordinator"
     publish_assets app.bitblik.coordinator "BitBlik coordinator" "$text"
     ;;
   bot)
     add_image telegram-bot telegram-bot "" "${tags[@]}"
     publish_container telegram-bot "BitBlik Telegram bot" "Announces new BitBlik offers in Telegram"
-    ;;
-  dashboard)
-    add_image coordinator-dashboard coordinator-dashboard "" "${tags[@]}"
-    publish_container coordinator-dashboard "BitBlik coordinator dashboard" "Statistics of a BitBlik coordinator"
     ;;
 esac
 if $dry_run; then echo "Dry run: nothing was published."; fi

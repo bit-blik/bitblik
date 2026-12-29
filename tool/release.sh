@@ -8,7 +8,7 @@ usage() {
 Usage: tool/release.sh TARGET VERSION [PART...] [options]
 
   app VERSION [apps] [cli] [web] [bot]        tag vVERSION
-  coordinator VERSION [coordinator] [dashboard]  tag coordinator-vVERSION
+  coordinator VERSION                         tag coordinator-vVERSION
 
 Without PART, all parts of the target are built. Without --publish, nothing
 leaves this computer. Finished parts are kept in dist/ and not built again.
@@ -49,7 +49,7 @@ parts=("${args[@]:2}")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || die "'$version' is not a version"
 case "$target" in
   app) tag="v$version"; all=(apps cli web bot) ;;
-  coordinator) tag="coordinator-v$version"; all=(coordinator dashboard) ;;
+  coordinator) tag="coordinator-v$version"; all=(coordinator) ;;
   *) usage >&2; die "unknown target '$target'" ;;
 esac
 ((${#parts[@]})) || parts=("${all[@]}")
@@ -204,8 +204,6 @@ for part in "${parts[@]}"; do
     bot) build_image telegram-bot linux/amd64 "$source" "$source/packages/telegram_bot/Dockerfile" ;;
     coordinator)
       build_image coordinator linux/amd64 "$source" "$source/packages/coordinator/Dockerfile" "APP_VERSION=$version"
-      ;;
-    dashboard)
       mkdir -p "$source/packages/coordinator/dashboard/flows"
       cp "$source"/packages/core/lib/flows/*.yml "$source/packages/coordinator/dashboard/flows/"
       build_image coordinator-dashboard linux/amd64 "$source/packages/coordinator/dashboard" \

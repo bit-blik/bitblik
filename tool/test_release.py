@@ -234,8 +234,13 @@ class ReleaseTest(unittest.TestCase):
                           for c in self.ngit(calls, "container publish")},
                          {"coordinator": ["1.2.0", "latest"], "coordinator-dashboard": ["1.2.0", "latest"]})
         release, = self.ngit(calls, "release publish")
-        self.assertEqual([a["platforms"] for a in release["manifest"]["assets"]], [["linux-x86_64"]])
+        self.assertEqual([(a["filename"], a.get("variant"), a["platforms"]) for a in release["manifest"]["assets"]],
+                         [("coordinator-1.2.0-linux-amd64.manifest.json", None, ["linux-x86_64"]),
+                          ("coordinator-dashboard-1.2.0-linux-amd64.manifest.json", "dashboard", ["linux-x86_64"])])
+        self.assertIn("/coordinator-dashboard:1.2.0", release["notes"])
         self.assertIn("/coordinator:1.2.0", release["notes"])
+        # Notes name both images, so both have to be there first.
+        self.assertEqual([c for c in calls if "publish" in c["args"]][-1], release)
 
     def test_docker_can_pull_what_was_published(self):
         result, calls = self.release("coordinator", "1.2.0", "--publish")

@@ -14,9 +14,9 @@ app.
    git push nostr coordinator-v0.14.0
    ```
 
-This publishes the images `coordinator` and `coordinator-dashboard` to nostr, with
-the tags `0.14.0` and `latest`. Setup and details are in
-[nostr releases](../app/RELEASE.md#nostr-releases).
+This publishes one release with the images `coordinator` and
+`coordinator-dashboard` to nostr, with the tags `0.14.0` and `latest`. Setup and
+details are in [nostr releases](../app/RELEASE.md#nostr-releases).
 
 ## GitHub
 

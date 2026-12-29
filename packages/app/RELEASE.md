@@ -131,7 +131,7 @@ git push nostr v0.12.0
 | Command | Parts |
 | --- | --- |
 | `tool/release.sh app 0.12.0` | `apps` Android apps of all four flavors, to Zapstore and the nostr repository<br>`cli` command line programs for Linux<br>`web` web app Docker images of all four flavors<br>`bot` Telegram bot Docker image |
-| `tool/release.sh coordinator 0.14.0` | `coordinator` and `dashboard` Docker images, see [the coordinator's release process](../coordinator/RELEASE.md) |
+| `tool/release.sh coordinator 0.14.0` | coordinator and dashboard Docker images in one release, see [the coordinator's release process](../coordinator/RELEASE.md) |
 
 Name parts to build only those: `tool/release.sh app 0.12.0 apps cli`.
 
