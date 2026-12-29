@@ -68,6 +68,8 @@ class _StubNwc extends Fake implements Nwc {
   LookupInvoiceResponse response = _lookup();
   Object? lookupError;
   PayInvoiceResponse? paymentResponse;
+  Object? paymentError;
+  int? maxFeeMsat;
   String? lookedUpInvoice;
   int? holdInvoiceExpiry;
   final List<String> connectedTo = [];
@@ -105,7 +107,9 @@ class _StubNwc extends Fake implements Nwc {
     int? maxFeeMsat,
     Duration? timeout,
   }) async {
+    this.maxFeeMsat = maxFeeMsat;
     if (paymentResponse != null) return paymentResponse!;
+    if (paymentError != null) throw paymentError!;
     throw Exception(
         'error pay_invoice code: INTERNAL ldk-server reported payment failure');
   }
@@ -183,6 +187,54 @@ void main() {
   });
 
   tearDown(() async => service.disconnect());
+
+  group('fee limit of a BOLT11 payment', () {
+    test('is sent to the wallet in msats', () async {
+      nwc.paymentResponse = PayInvoiceResponse(
+          preimage: _paymentHash, resultType: 'pay_invoice', feesPaid: 928000);
+      final result =
+          await service.payInvoice(invoice: _invoice, feeLimitSat: 928);
+      expect(nwc.maxFeeMsat, 928000);
+      expect(result.status, PaymentStatus.SUCCEEDED);
+      expect(result.feeSat, 928);
+    });
+
+    test('is left out when there is none', () async {
+      await service.payInvoice(invoice: _invoice);
+      expect(nwc.maxFeeMsat, isNull);
+    });
+
+    test('a payment above it still counts as paid', () async {
+      nwc.paymentResponse = PayInvoiceResponse(
+          preimage: _paymentHash, resultType: 'pay_invoice', feesPaid: 1245000);
+      final result =
+          await service.payInvoice(invoice: _invoice, feeLimitSat: 928);
+      expect(result.status, PaymentStatus.SUCCEEDED);
+      expect(result.feeSat, 1245);
+    });
+
+    test('no route within it is a definite failure', () async {
+      nwc.paymentError = Exception(
+          'error pay_invoice code: FEE_LIMIT_EXCEEDED no route within max_fee');
+      final result =
+          await service.payInvoice(invoice: _invoice, feeLimitSat: 928);
+      expect(result.status, PaymentStatus.FAILED);
+    });
+
+    for (final error in <Object>[
+      Exception('error pay_invoice code: PAYMENT_FAILED RetriesExhausted'),
+      Exception(
+          'error pay_invoice code: INTERNAL error x code: FEE_LIMIT_EXCEEDED'),
+      'Timed out while executing NWC request pay_invoice',
+    ]) {
+      test('leaves the outcome unknown after "$error"', () async {
+        nwc.paymentError = error;
+        final result =
+            await service.payInvoice(invoice: _invoice, feeLimitSat: 928);
+        expect(result.status, PaymentStatus.UNKNOWN);
+      });
+    }
+  });
 
   test('new hold invoices expire after one hour', () async {
     await service.createHoldInvoice(
