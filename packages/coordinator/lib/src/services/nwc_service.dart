@@ -375,7 +375,9 @@ class NwcService implements PaymentService, Bolt12PaymentService {
   Future<PayInvoiceResult> payInvoice({
     required String invoice,
     int? amountSat, // NWC doesn't typically use this for BOLT11 with amount
-    int? feeLimitSat, // NWC doesn't support fee limits in pay_invoice
+    // Sent as `max_fee` (nostr-protocol/nips#2444). Wallets without support
+    // are expected to ignore it and use their own limit.
+    int? feeLimitSat,
   }) async {
     if (_nwcConnection == null) {
       throw Exception('NWC Service: Not connected.');
@@ -391,6 +393,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       final response = await _ndk.nwc.payInvoice(
         _nwcConnection!,
         invoice: invoice,
+        maxFeeMsat: feeLimitSat == null ? null : feeLimitSat * 1000,
         timeout: _payInvoiceTimeout,
       );
 
@@ -408,6 +411,10 @@ class NwcService implements PaymentService, Bolt12PaymentService {
 
       AppLogger.info(
           'NWC Service: Invoice paid successfully; fees: ${response.feesPaid} msat.');
+      if (feeLimitSat != null && response.feesPaid > feeLimitSat * 1000) {
+        AppLogger.warning(
+            'NWC Service: The wallet paid more than the fee limit of $feeLimitSat sats; it does not seem to support max_fee.');
+      }
       return PayInvoiceResult(
         status: PaymentStatus.SUCCEEDED,
         paymentPreimage: response.preimage,
@@ -417,7 +424,11 @@ class NwcService implements PaymentService, Bolt12PaymentService {
     } catch (e) {
       AppLogger.info('NWC Service: Exception in payInvoice: $e');
       return PayInvoiceResult(
-        status: PaymentStatus.UNKNOWN,
+        // Any other error may follow wallet acceptance, so the outcome stays
+        // unknown until the wallet's history tells.
+        status: isNwcFeeLimitError(e)
+            ? PaymentStatus.FAILED
+            : PaymentStatus.UNKNOWN,
         paymentError: e.toString(),
       );
     }
@@ -560,6 +571,15 @@ class NwcService implements PaymentService, Bolt12PaymentService {
   /// wallet error replies as `Exception('error <method> code: <CODE> ...')`.
   static bool isNwcNotFoundError(Object error) =>
       _nwcNotFound.hasMatch(error.toString());
+
+  static final _nwcFeeLimitExceeded =
+      RegExp(r'^Exception: error \S+ code: FEE_LIMIT_EXCEEDED\b');
+
+  /// Whether [error] is the wallet's FEE_LIMIT_EXCEEDED reply: no route fit
+  /// `max_fee` and nothing was sent. Anchored, so that the text of another
+  /// error can never make a payment count as failed.
+  static bool isNwcFeeLimitError(Object error) =>
+      _nwcFeeLimitExceeded.hasMatch(error.toString());
 
   @override
   Future<PayInvoiceResult?> reconcileOutgoingPayment(
