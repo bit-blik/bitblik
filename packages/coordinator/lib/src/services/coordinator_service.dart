@@ -41,6 +41,7 @@ import 'payment_diagnostics.dart';
 import 'nostr_service.dart';
 import 'telegram_service.dart';
 import 'telegram_offer_cleanup.dart';
+import '../environment.dart';
 import '../flow/flow_loader.dart';
 import '../logging/app_logger.dart';
 
@@ -692,6 +693,7 @@ class CoordinatorService {
       String? coordinatorPubkeyForTest,
       FlowEngine? flowEngineForTest,
       PremiumRange? premiumRangeForTest,
+      int? maxAmountSatsForTest,
       PaymentBackendConnector? paymentBackendConnectorForTest})
       : _clock = clock ?? const Clock(),
         _httpClient = httpClient ?? http.Client(),
@@ -702,7 +704,7 @@ class CoordinatorService {
     _connectPaymentBackend =
         paymentBackendConnectorForTest ?? _connectPaymentBackendFromEnv;
     // Initialize dotenv
-    _env = DotEnv(includePlatformEnvironment: true)..load();
+    _env = loadEnvironment();
 
     // Initialize all configuration values
     _matrixHomeserver = _env['MATRIX_HOMESERVER'] ?? 'https://matrix.org';
@@ -737,7 +739,9 @@ class CoordinatorService {
     };
 
     _minAmountSats = int.tryParse(_env['MIN_AMOUNT_SATS'] ?? '') ?? 1000;
-    _maxAmountSats = int.tryParse(_env['MAX_AMOUNT_SATS'] ?? '') ?? 250000;
+    _maxAmountSats = maxAmountSatsForTest ??
+        int.tryParse(_env['MAX_AMOUNT_SATS'] ?? '') ??
+        250000;
 
     // Maker premium range (%). Defaults 0/0 = feature off; operator opts in.
     // MIN_PREMIUM below 0 lets makers offer a discount.

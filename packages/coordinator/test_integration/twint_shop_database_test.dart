@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bitblik_core/core.dart';
+import 'package:bitblik_coordinator/src/environment.dart';
 import 'package:bitblik_coordinator/src/services/coordinator_service.dart';
 import 'package:bitblik_coordinator/src/services/database_service.dart';
 import 'package:test/test.dart';
@@ -12,15 +13,16 @@ import '../test/test_mocks.mocks.dart';
 /// opt-in and fixed database name keep normal package tests off real data.
 void main() {
   test('shop payload survives PostgreSQL and atomic replacement', () async {
-    expect(Platform.environment['DB_HOST'], '127.0.0.1');
-    expect(Platform.environment['DB'], 'twint_shop_test');
+    final env = loadEnvironment();
+    expect(env['DB_HOST'], '127.0.0.1');
+    expect(env['DB'], 'twint_shop_test');
     for (final name in [
       'SIMPLEX_CHAT_EXEC',
       'SIGNAL_CLI_EXEC',
       'TELEGRAM_BOT_TOKEN',
       'MATRIX_USER',
     ]) {
-      expect(Platform.environment[name], '',
+      expect(env[name], '',
           reason: 'Disable notifications: $name');
     }
     final db = DatabaseService();

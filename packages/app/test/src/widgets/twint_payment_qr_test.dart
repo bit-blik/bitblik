@@ -11,6 +11,10 @@ import 'package:image/image.dart' as image;
 
 const payload = 'Q4SIXZB8VXJ5000000000710CHF00025837';
 
+/// The widget compares with the real time, which also passes while a computer
+/// sleeps in the middle of a test run.
+const _notExpiring = Duration(days: 365);
+
 void main() {
   test('export is a lossless black/white PNG with an opaque quiet zone', () {
     final png = renderTwintQrPng(payload);
@@ -44,8 +48,7 @@ void main() {
             body: SingleChildScrollView(
               child: TwintPaymentQr(
                 payload: value,
-                expiresAt:
-                    expiresAt ?? DateTime.now().add(const Duration(minutes: 5)),
+                expiresAt: expiresAt ?? DateTime.now().add(_notExpiring),
                 saveImage: save ?? (_) async => PaymentQrSaveResult.cancelled,
               ),
             ),
@@ -174,9 +177,7 @@ void main() {
                 body: visible
                     ? TwintPaymentQr(
                         payload: payload,
-                        expiresAt: DateTime.now().add(
-                          const Duration(minutes: 5),
-                        ),
+                        expiresAt: DateTime.now().add(_notExpiring),
                       )
                     : const SizedBox.shrink(),
               );

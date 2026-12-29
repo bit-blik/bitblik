@@ -149,6 +149,7 @@ void main() {
         telegramServiceForTest: _SilentTelegramService(),
         paymentSystemIdForTest: 'sk',
         premiumRangeForTest: range,
+        maxAmountSatsForTest: 250000,
       );
       await svc.init();
       return svc;
@@ -202,7 +203,7 @@ void main() {
 
     test('a discount cannot push the hold invoice past MAX_AMOUNT_SATS',
         () async {
-      // 130 EUR is ~239.6k sats at the mocked rate: under the default 250k
+      // 130 EUR is ~239.6k sats at the mocked rate: under the 250k
       // maximum at market price and at -3%, over it at -5%.
       final svc = await service(PremiumRange.sanitized(min: -5, max: 3));
       final allowed = await initiate(svc, -3, fiat: 130);

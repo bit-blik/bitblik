@@ -78,6 +78,8 @@ finish
 
 echo "Testing"
 export TERMS_OF_USAGE_NADDR=naddr1dummy_test_value_for_ci
+# A developer's .env overrides the process environment, database included.
+export BITBLIK_ENV_FILE=/dev/null
 for package in core cli coordinator telegram_bot; do
   start "test-$package" "packages/$package" dart test
 done

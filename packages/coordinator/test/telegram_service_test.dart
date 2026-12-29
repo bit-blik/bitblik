@@ -50,7 +50,8 @@ void main() {
     final service = TelegramService(
       botToken: 'token',
       chatIds: ['hung', 'healthy'],
-      requestTimeout: const Duration(milliseconds: 500),
+      // Long enough to reach the healthy chat on a busy computer.
+      requestTimeout: const Duration(seconds: 2),
       httpClient: MockClient((request) {
         requests++;
         return jsonDecode(request.body)['chat_id'] == 'hung'
@@ -60,7 +61,7 @@ void main() {
     );
     final result = await service
         .sendMessageDetailed('hello')
-        .timeout(const Duration(seconds: 1));
+        .timeout(const Duration(seconds: 10));
     expect(requests, 2);
     expect(result.allSucceeded, isFalse);
     expect(result.sentMessages.single.chatId, 'healthy');

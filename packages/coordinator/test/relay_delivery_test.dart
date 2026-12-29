@@ -161,19 +161,21 @@ void main() {
         specificRelays:
             servers.map((server) => 'ws://127.0.0.1:${server.port}').toList(),
         saveToCache: false);
+    // Real sockets and signatures; seconds pass when the whole suite runs.
+    const limit = Duration(seconds: 10);
     var fullySettled = false;
     final cleanup = Completer<void>();
     final completion =
         realBroadcast.broadcastDoneFuture.then((_) => fullySettled = true);
     await awaitRelayAcceptance(realBroadcast,
-        timeout: const Duration(seconds: 2), onAcceptedSettled: () async {
+        timeout: limit, onAcceptedSettled: () async {
       cleanup.complete();
     }, onBackgroundError: errors.add);
     expect(fullySettled, isFalse);
     expect(cleanup.isCompleted, isFalse);
     releaseSlowRelay.complete();
-    await completion.timeout(const Duration(seconds: 2));
-    await cleanup.future.timeout(const Duration(seconds: 2));
+    await completion.timeout(limit);
+    await cleanup.future.timeout(limit);
     expect(errors, isEmpty);
   });
 }

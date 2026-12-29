@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
+import 'package:bitblik_coordinator/src/environment.dart';
 import 'package:bitblik_coordinator/src/models/cancel_invoice_result.dart';
 import 'package:bitblik_coordinator/src/models/create_hold_invoice_result.dart';
 import 'package:bitblik_coordinator/src/models/invoice_details.dart';
@@ -142,8 +142,9 @@ void main() {
   }
 
   setUp(() async {
-    expect(Platform.environment['DB_HOST'], '127.0.0.1');
-    expect(Platform.environment['DB'], 'payment_safety_test');
+    final env = loadEnvironment();
+    expect(env['DB_HOST'], '127.0.0.1');
+    expect(env['DB'], 'payment_safety_test');
     db = DatabaseService();
     await db.connect();
     db.recordStateHistory = true;

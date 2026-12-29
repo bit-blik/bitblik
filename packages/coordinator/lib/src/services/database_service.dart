@@ -4,6 +4,7 @@ import 'package:postgres/postgres.dart';
 import 'package:bolt11_decoder/bolt11_decoder.dart';
 import 'package:dotenv/dotenv.dart';
 import 'package:bitblik_core/core.dart';
+import '../environment.dart';
 import '../logging/app_logger.dart';
 import '../models/outgoing_payment_attempt.dart';
 import '../models/pending_offer_intent.dart';
@@ -71,7 +72,7 @@ class DatabaseService {
   List<String> openReservationStates = const [];
 
   DatabaseService({PostgreSQLConnection? connection}) : _connection = connection {
-    _env = DotEnv(includePlatformEnvironment: true)..load();
+    _env = loadEnvironment();
   }
 
   Future<void> connect() async {

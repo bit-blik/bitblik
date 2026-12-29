@@ -18,6 +18,7 @@ import '../models/create_hold_invoice_result.dart';
 import '../models/invoice_details.dart'; // Added import
 import '../models/pay_invoice_result.dart';
 import '../models/payment_status.dart' as domain;
+import '../environment.dart';
 import '../logging/app_logger.dart';
 
 // Import generated LND gRPC files (adjust paths/names if necessary)
@@ -60,7 +61,7 @@ class LndService implements PaymentService {
       : _lightningClient = lightningClient,
         _routerClient = routerClient,
         _now = now ?? DateTime.now {
-    _env = DotEnv(includePlatformEnvironment: true)..load();
+    _env = loadEnvironment();
   }
 
   // backendType getter removed as it's not in the interface

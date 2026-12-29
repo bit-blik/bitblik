@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:dotenv/dotenv.dart';
+import 'package:bitblik_coordinator/src/environment.dart';
 import 'package:bitblik_coordinator/src/services/database_service.dart';
 import 'package:bitblik_coordinator/src/services/coordinator_service.dart';
 import 'package:bitblik_coordinator/src/services/nostr_service.dart';
@@ -30,7 +30,7 @@ Future<void> _runCoordinator(List<String> args) async {
   AppLogger.initialize();
   // --- Configuration ---
   // Load environment variables from .env file and platform environment
-  var env = DotEnv(includePlatformEnvironment: true)..load();
+  var env = loadEnvironment();
 
   AppLogger.info('=== Configuration ===');
   AppLogger.info('DB_HOST: ${env['DB_HOST'] ?? 'localhost'}');

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:bitblik_coordinator/src/environment.dart';
 import 'package:bitblik_coordinator/src/models/outgoing_payment_attempt.dart';
 import 'package:bitblik_coordinator/src/models/pay_invoice_result.dart';
 import 'package:bitblik_coordinator/src/models/payment_status.dart';
@@ -58,15 +59,16 @@ void main() {
     late Offer offer;
 
     setUp(() async {
-      expect(Platform.environment['DB_HOST'], '127.0.0.1');
-      expect(Platform.environment['DB'], 'payment_safety_test');
+      final env = loadEnvironment();
+      expect(env['DB_HOST'], '127.0.0.1');
+      expect(env['DB'], 'payment_safety_test');
       for (final key in [
         'SIMPLEX_CHAT_EXEC',
         'SIGNAL_CLI_EXEC',
         'TELEGRAM_BOT_TOKEN',
         'MATRIX_USER'
       ]) {
-        expect(Platform.environment[key], '');
+        expect(env[key], '');
       }
       db = _FailOnceDatabase();
       other = _FailOnceDatabase();

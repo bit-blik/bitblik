@@ -1,8 +1,41 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:bitblik/src/coordinator_console/coordinator_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ndk/ndk.dart';
 import 'package:ndk_core/shared/nips/nip01/bip340.dart';
 import 'package:ndk_flutter/ndk_flutter.dart';
+
+/// Sends every connection to [port] on this computer. The console adds public
+/// relays by itself, and a test must neither depend on them nor publish there.
+class _LoopbackOnly extends HttpOverrides {
+  final int port;
+  _LoopbackOnly(this.port);
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)
+        ..connectionFactory = (_, _, _) =>
+            Socket.startConnect(InternetAddress.loopbackIPv4, port);
+}
+
+/// Has no events, and accepts every event.
+Future<HttpServer> _startRelay() async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.transform(WebSocketTransformer()).listen((socket) {
+    socket.listen((raw) {
+      final message = jsonDecode(raw as String) as List;
+      switch (message[0]) {
+        case 'REQ':
+          socket.add(jsonEncode(['EOSE', message[1]]));
+        case 'EVENT':
+          socket.add(jsonEncode(['OK', (message[1] as Map)['id'], true, '']));
+      }
+    });
+  });
+  return server;
+}
 
 void main() {
   const coordinatorPrivateKey =
@@ -12,6 +45,17 @@ void main() {
 
   late Ndk ndk;
   late CoordinatorSession session;
+  late HttpServer relay;
+
+  setUpAll(() async {
+    relay = await _startRelay();
+    HttpOverrides.global = _LoopbackOnly(relay.port);
+  });
+
+  tearDownAll(() async {
+    HttpOverrides.global = null;
+    await relay.close(force: true);
+  });
 
   test('keeps listening on former generated NIP-17 inbox relays', () {
     final relays = coordinatorDmInboxSubscriptionRelays(
