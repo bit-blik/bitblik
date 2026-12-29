@@ -1,3 +1,9 @@
+## [0.14.2] - 2026-12-29
+
+- fix: relays in `NWC_URI` that can't be reached at startup are no longer used until the next restart either. 0.14.1 left them out only for the coordinator's own connection, so the wallet connection kept filling the log with errors
+- fix: bond invoices expire after 4 minutes. Before, a canceled bond that nobody paid could log an error every minute for an hour with wallets that can't cancel an unpaid invoice before it expires
+- change: while the wallet hasn't confirmed that a bond is canceled, the log shows a short info line instead of an error
+
 ## [0.14.1] - 2026-12-29
 
 - fix: relays that can't be reached at startup, for example because they block the server's IP address, are logged once and not used until the next restart. Before, the coordinator tried them again every minute and filled the log with errors
