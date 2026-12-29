@@ -88,7 +88,7 @@ class NostrService {
 
   /// Relays that fail their connection check are left out of all sets above
   /// until the next start.
-  final RelayReachability _reachability = RelayReachability();
+  final RelayReachability _reachability;
 
   /// The relays currently used to communicate (resolved after [init]).
   List<String> get workingRelays => List.unmodifiable(_relays);
@@ -123,7 +123,9 @@ class NostrService {
       'wss://relay.primal.net',
     ],
     List<String> blossomServers = const [],
+    RelayReachability? reachability,
   })  : _envRelays = relays,
+        _reachability = reachability ?? RelayReachability(),
         _relays = List.from(relays),
         _blossomServers = _validateBlossomServers(blossomServers);
 

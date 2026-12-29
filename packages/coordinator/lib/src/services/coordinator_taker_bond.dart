@@ -147,6 +147,11 @@ class TakerBonds {
   /// How long a taker has to pay.
   static const Duration paymentWindow = Duration(minutes: 3);
 
+  /// Some wallets cannot cancel an unpaid invoice before it expires, so it must
+  /// expire soon. It outlives [paymentWindow] because others stop telling a held
+  /// invoice from an expired one, and a payment made in time must be noticed.
+  static const Duration _invoiceExpiry = Duration(minutes: 4);
+
   /// For a payment made in time to be noticed. A later one is returned: the
   /// taker has given up by then, and would lose the bond for not acting.
   static const Duration _noticeWindow = Duration(seconds: 5);
@@ -274,6 +279,7 @@ class TakerBonds {
             'Returned after a successful trade; lost if you cancel, run out '
             'of time or lose a dispute.',
         paymentHashHex: hash,
+        expiry: _invoiceExpiry,
       );
       final delta = holdInvoiceCltvDelta(created.invoice);
       if (delta == null || delta < kMinHoldCltvDelta) {
@@ -773,6 +779,8 @@ class TakerBonds {
       if (_c._shuttingDown) return;
       try {
         await _step(hash);
+      } on InvoiceCancelPending catch (e) {
+        AppLogger.info('Taker bond not returned yet, will retry: $e.');
       } catch (e, st) {
         AppLogger.warning('Taker bond $hash not completed, will retry: $e',
             error: e, stackTrace: st);

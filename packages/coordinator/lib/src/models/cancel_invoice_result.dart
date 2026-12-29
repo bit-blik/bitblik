@@ -3,6 +3,19 @@ enum CancelInvoiceDisposition {
   alreadyMissing,
 }
 
+/// The wallet accepted the cancellation but has not completed it yet, for
+/// example because nobody paid the invoice and it can still be paid until it
+/// expires. Cancel again later.
+class InvoiceCancelPending implements Exception {
+  final String paymentHash;
+
+  const InvoiceCancelPending(this.paymentHash);
+
+  @override
+  String toString() => 'the wallet has not confirmed yet that invoice '
+      '$paymentHash is canceled';
+}
+
 class CancelInvoiceResult {
   final CancelInvoiceDisposition disposition;
 

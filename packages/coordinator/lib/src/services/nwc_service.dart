@@ -22,6 +22,7 @@ import '../models/payment_status.dart';
 // Import the interface
 import 'hold_invoice_policy.dart';
 import 'payment_service.dart';
+import 'relay_reachability.dart';
 import 'bolt12_offer_parser.dart';
 import '../logging/app_logger.dart';
 
@@ -44,7 +45,7 @@ bool nwcBolt12RecoveryEnabled(String? configuredValue) => !const {
 /// Service to interact with Nostr Wallet Connect (NWC) for hold invoices.
 class NwcService implements PaymentService, Bolt12PaymentService {
   static const Duration _makeHoldInvoiceTimeout = Duration(seconds: 10);
-  static const int _holdInvoiceExpirySeconds = 3600;
+  static const Duration _holdInvoiceExpiry = Duration(hours: 1);
 
   final String _nwcUri;
 
@@ -58,6 +59,9 @@ class NwcService implements PaymentService, Bolt12PaymentService {
   static const Duration _expiredSendGrace = Duration(minutes: 5);
 
   final DateTime Function() _now;
+
+  /// When set, wallet relays that fail their connection check are left out.
+  final RelayReachability? _reachability;
 
   late final Ndk _ndk; // NDK instance managed by the service
   NwcConnection? _nwcConnection;
@@ -74,7 +78,9 @@ class NwcService implements PaymentService, Bolt12PaymentService {
     this.enableBolt12Recovery = true,
     Ndk? ndk,
     DateTime Function()? now,
+    RelayReachability? reachability,
   })  : _nwcUri = nwcUri,
+        _reachability = reachability,
         _now = now ?? DateTime.now {
     _ndk = ndk ??
         Ndk(
@@ -108,7 +114,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
     try {
       AppLogger.info('NWC Service: Connecting to configured wallet...');
       _nwcConnection = await _ndk.nwc.connect(
-        _nwcUri,
+        await _reachableUri(),
         doGetInfoMethod: doGetInfoMethod,
         onError: onError ??
             (error) {
@@ -158,8 +164,37 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       AppLogger.info('NWC Service: Failed to connect: $e');
       _nwcConnection =
           null; // Ensure _nwcConnection is null on any exception during connect
+      // A relay left out may be the one we need: check again on the next try.
+      _reachability?.forget(_uriRelays());
       rethrow;
     }
+  }
+
+  List<String> _uriRelays() => NostrWalletConnectUri.parseConnectionUri(_nwcUri)
+      .relays
+      .map(Uri.decodeFull)
+      .toList();
+
+  /// The connection string without unreachable relays: NDK sends every request
+  /// to all relays in it, and tries to connect again each time. When none is
+  /// reachable they all stay, as there is no other way to the wallet.
+  Future<String> _reachableUri() async {
+    final reachability = _reachability;
+    if (reachability == null) return _nwcUri;
+    final relays = _uriRelays();
+    await reachability.check(relays);
+    final usable = reachability.usable(relays);
+    if (usable.isEmpty || usable.length == relays.length) return _nwcUri;
+    AppLogger.warning('Could not connect to wallet relays '
+        '${relays.where((r) => !usable.contains(r)).toList()}; not using them '
+        'until the next restart.');
+    final uri = NostrWalletConnectUri.parseConnectionUri(_nwcUri);
+    return NostrWalletConnectUri(
+      walletPubkey: uri.walletPubkey,
+      relays: usable,
+      secret: uri.secret,
+      lud16: uri.lud16,
+    ).toUri();
   }
 
   void _subscribeToInternalNwcNotifications() {
@@ -226,6 +261,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
     required int amountSats,
     required String memo, // NWC uses 'description'
     required String paymentHashHex,
+    Duration? expiry,
   }) async {
     if (_nwcConnection == null) {
       // No .isConnected check
@@ -239,7 +275,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
         amountSats: amountSats,
         paymentHash: paymentHashHex,
         description: memo, // Use memo as description
-        expiry: _holdInvoiceExpirySeconds,
+        expiry: (expiry ?? _holdInvoiceExpiry).inSeconds,
         // A wallet may ignore this; the coordinator checks the invoice itself.
         minCltvExpiryDelta: kMinHoldCltvDelta,
         timeout: _makeHoldInvoiceTimeout,
@@ -316,11 +352,16 @@ class NwcService implements PaymentService, Bolt12PaymentService {
               'NWC Service: Hold invoice already missing for paymentHash: $paymentHashHex');
           return const CancelInvoiceResult.alreadyMissing();
         }
+        if (response.errorCode == 'TEMPORARILY_UNAVAILABLE') {
+          throw InvoiceCancelPending(paymentHashHex);
+        }
         throw Exception(
             'NWC Error canceling hold invoice: ${response.errorCode} - ${response.errorMessage}');
       }
       AppLogger.info('NWC Service: Hold invoice canceled successfully.');
       return const CancelInvoiceResult.cancelled();
+    } on InvoiceCancelPending {
+      rethrow; // Expected; the caller tries again.
     } catch (e) {
       AppLogger.info('NWC Service: Error in cancelHoldInvoice: $e');
       rethrow;

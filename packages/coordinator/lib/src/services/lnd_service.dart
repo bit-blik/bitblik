@@ -144,6 +144,7 @@ class LndService implements PaymentService {
     required int amountSats,
     required String memo,
     required String paymentHashHex,
+    Duration? expiry,
   }) async {
     if (_invoicesClient == null) throw StateError('LND not connected.');
     final paymentHashBytes =
@@ -154,7 +155,7 @@ class LndService implements PaymentService {
       ..hash = paymentHashBytes
       ..value = Int64(amountSats)
       ..private = true
-      ..expiry = Int64(86400); // 24 hours expiration
+      ..expiry = Int64((expiry ?? const Duration(days: 1)).inSeconds);
     AppLogger.info('LND: Creating hold invoice for hash: $paymentHashHex');
     final response = await _invoicesClient!.addHoldInvoice(request);
     return CreateHoldInvoiceResult(

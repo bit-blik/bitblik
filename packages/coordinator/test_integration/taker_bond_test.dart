@@ -17,6 +17,7 @@ import 'package:bitblik_coordinator/src/services/payment_service.dart';
 import 'package:bitblik_core/core.dart';
 import 'package:clock/clock.dart';
 import 'package:crypto/crypto.dart';
+import 'package:logging/logging.dart';
 import 'package:test/test.dart';
 import 'package:uuid/uuid.dart';
 
@@ -40,7 +41,9 @@ class _Wallet implements PaymentService {
   final Map<String, StreamController<InvoiceUpdate>> _updates = {};
   final List<String> paid = [];
   final Map<String, int> amounts = {};
+  final Map<String, Duration?> expiries = {};
   bool cancelFails = false;
+  bool cancelPending = false;
   bool settleFails = false;
   Future<void> Function()? beforeCreate;
   int _seed = 1;
@@ -61,12 +64,14 @@ class _Wallet implements PaymentService {
   Future<CreateHoldInvoiceResult> createHoldInvoice(
       {required int amountSats,
       required String memo,
-      required String paymentHashHex}) async {
+      required String paymentHashHex,
+      Duration? expiry}) async {
     final before = beforeCreate;
     beforeCreate = null;
     await before?.call();
     holds[paymentHashHex] = InvoiceStatus.OPEN;
     amounts[paymentHashHex] = amountSats;
+    expiries[paymentHashHex] = expiry;
     return CreateHoldInvoiceResult(
         invoice: holdInvoice(seed: _seed++ % 31 + 1),
         paymentHash: paymentHashHex);
@@ -76,6 +81,7 @@ class _Wallet implements PaymentService {
   Future<CancelInvoiceResult> cancelInvoice(
       {required String paymentHashHex}) async {
     if (cancelFails) throw StateError('wallet offline');
+    if (cancelPending) throw InvoiceCancelPending(paymentHashHex);
     if (holds[paymentHashHex] == InvoiceStatus.SETTLED) {
       throw StateError('already settled');
     }
@@ -800,6 +806,30 @@ void main() {
       expect((await db.getTakerBond(lost))!.state, TakerBondState.released);
       expect(wallet.holds[lost], InvoiceStatus.CANCELED);
       expect(wallet.holds[winner], InvoiceStatus.ACCEPTED);
+    });
+
+    test('waits for a wallet that cancels only once the invoice expired',
+        () async {
+      await start();
+      final offer = await fund();
+      final taker = const Uuid().v4();
+      final hash = await requestBond(offer, taker);
+      expect(wallet.expiries[hash], greaterThan(TakerBonds.paymentWindow));
+      expect(wallet.expiries[hash], lessThan(const Duration(minutes: 10)));
+      final logged = <LogRecord>[];
+      final logs = Logger.root.onRecord.listen(logged.add);
+      addTearDown(logs.cancel);
+      wallet.cancelPending = true;
+      await service.flow.bonds.cancel(offer.id, taker, hash: hash);
+      await service.flow.bonds.sweep();
+      expect((await db.getTakerBond(hash))!.state, TakerBondState.releasing);
+      final about = logged.where((r) => r.message.contains(hash)).toList();
+      expect(about, isNotEmpty);
+      expect(about.map((r) => r.level).toSet(), {Level.INFO});
+      expect(about.map((r) => r.stackTrace).nonNulls, isEmpty);
+      wallet.cancelPending = false;
+      await service.flow.bonds.sweep();
+      expect((await db.getTakerBond(hash))!.state, TakerBondState.released);
     });
 
     test('two bonds paid at once: one reservation, one returned', () async {

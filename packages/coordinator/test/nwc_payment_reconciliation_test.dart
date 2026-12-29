@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:bitblik_coordinator/src/models/cancel_invoice_result.dart';
 import 'package:bitblik_coordinator/src/models/invoice_status.dart';
 import 'package:bitblik_coordinator/src/models/payment_status.dart';
 import 'package:bitblik_coordinator/src/services/nwc_service.dart';
+import 'package:bitblik_coordinator/src/services/relay_reachability.dart';
 import 'package:bolt11_decoder/bolt11_decoder.dart';
 import 'package:mockito/mockito.dart';
 import 'package:ndk/domain_layer/usecases/nwc/nwc_notification.dart';
 import 'package:ndk/ndk.dart';
+import 'package:ndk_core/domain_layer/usecases/nwc/responses/nwc_response.dart';
 import 'package:test/test.dart';
 
 const _invoice = 'lnbc1test';
@@ -67,6 +70,9 @@ class _StubNwc extends Fake implements Nwc {
   PayInvoiceResponse? paymentResponse;
   String? lookedUpInvoice;
   int? holdInvoiceExpiry;
+  final List<String> connectedTo = [];
+  Object? connectError;
+  NwcResponse cancelResponse = NwcResponse(resultType: 'cancel_hold_invoice');
   int? holdInvoiceCltvDelta;
 
   @override
@@ -78,8 +84,19 @@ class _StubNwc extends Fake implements Nwc {
     bool ignoreCapabilitiesCheck = false,
     Function(String?)? onError,
     Duration? timeout,
+  }) async {
+    connectedTo.add(uri);
+    if (connectError != null) throw connectError!;
+    return _StubConnection();
+  }
+
+  @override
+  Future<NwcResponse> cancelHoldInvoice(
+    NwcConnection connection, {
+    required String paymentHash,
+    Duration? timeout,
   }) async =>
-      _StubConnection();
+      cancelResponse;
 
   @override
   Future<PayInvoiceResponse> payInvoice(
@@ -171,6 +188,76 @@ void main() {
     await service.createHoldInvoice(
         amountSats: 1000, memo: 'test', paymentHashHex: _paymentHash);
     expect(nwc.holdInvoiceExpiry, 3600);
+  });
+
+  test('a hold invoice can expire sooner', () async {
+    await service.createHoldInvoice(
+        amountSats: 1000,
+        memo: 'test',
+        paymentHashHex: _paymentHash,
+        expiry: const Duration(minutes: 4));
+    expect(nwc.holdInvoiceExpiry, 240);
+  });
+
+  test('tells a cancellation in progress from a failed one', () async {
+    nwc.cancelResponse
+      ..errorCode = 'TEMPORARILY_UNAVAILABLE'
+      ..errorMessage = 'awaits confirmation';
+    await expectLater(service.cancelInvoice(paymentHashHex: _paymentHash),
+        throwsA(isA<InvoiceCancelPending>()));
+    nwc.cancelResponse.errorCode = 'INTERNAL';
+    await expectLater(service.cancelInvoice(paymentHashHex: _paymentHash),
+        throwsA(isNot(isA<InvoiceCancelPending>())));
+  });
+
+  group('wallet relays', () {
+    const up = 'wss://up.example';
+    const down = 'wss://down.example';
+    const uri = 'nostr+walletconnect://$_paymentHash'
+        '?relay=wss%3A%2F%2Fup.example&relay=wss%3A%2F%2Fdown.example'
+        '&secret=$_paymentHash&lud16=me%40example.com';
+    late Set<String> online;
+    late NwcService wallet;
+
+    setUp(() {
+      online = {up};
+      wallet = NwcService(
+        nwcUri: uri,
+        ndk: _StubNdk(nwc),
+        reachability: RelayReachability(
+          retryDelay: Duration.zero,
+          canConnect: (url) async => online.contains(url),
+        ),
+      );
+      nwc.connectedTo.clear();
+    });
+
+    test('an unreachable one is not used', () async {
+      await wallet.connect();
+      final used =
+          NostrWalletConnectUri.parseConnectionUri(nwc.connectedTo.single);
+      expect(used.relays, [up]);
+      expect(used.walletPubkey, _paymentHash);
+      expect(used.secret, _paymentHash);
+      expect(used.lud16, 'me@example.com');
+    });
+
+    test('all stay when every one or none is reachable', () async {
+      online = {};
+      await wallet.connect();
+      online = {up, down};
+      await wallet.connect();
+      expect(nwc.connectedTo, [uri, uri]);
+    });
+
+    test('are checked again after a failed connection', () async {
+      nwc.connectError = StateError('no wallet');
+      await expectLater(wallet.connect(), throwsStateError);
+      nwc.connectError = null;
+      online = {up, down};
+      await wallet.connect();
+      expect(nwc.connectedTo.last, uri);
+    });
   });
 
   test('asks the wallet for a hold long enough for a trade', () async {
