@@ -64,6 +64,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
   final RelayReachability? _reachability;
 
   late final Ndk _ndk; // NDK instance managed by the service
+  late final Nwc321Client _nwc321;
   NwcConnection? _nwcConnection;
   final bool enableBolt12Recovery;
   bool _isBolt12Available = false;
@@ -77,6 +78,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
     required String nwcUri,
     this.enableBolt12Recovery = true,
     Ndk? ndk,
+    Nwc321Client? nwc321,
     DateTime Function()? now,
     RelayReachability? reachability,
   })  : _nwcUri = nwcUri,
@@ -94,6 +96,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
             webSocketCompression: false,
           ),
         );
+    _nwc321 = nwc321 ?? Nwc321Client(_ndk);
   }
 
   @override
@@ -711,7 +714,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
     final shortToken = token.length <= 12 ? token : token.substring(0, 12);
     final createdAt = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
     try {
-      final response = await Nwc321Client(_ndk).pay(
+      final response = await _nwc321.pay(
         connection,
         payment: bip321ForBolt12Offer(info.normalized),
         amountMsat: info.isVariableAmount ? expectedAmountMsat : null,
@@ -783,7 +786,7 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       final expectedNote = 'BitBlik payout $shortToken';
       final transactions = <Map<String, dynamic>>[];
       for (var offset = 0; offset < 1000; offset += 100) {
-        final page = await Nwc321Client(_ndk).listTransactions(
+        final page = await _nwc321.listTransactions(
           connection,
           from: earliest,
           limit: 100,
@@ -794,9 +797,11 @@ class NwcService implements PaymentService, Bolt12PaymentService {
       }
       final matches = transactions.where((transaction) {
         if (transaction['type'] != 'outgoing') return false;
-        if (transaction['instruction_type']?.toString() != 'bolt12') {
-          return false;
-        }
+        // Payment records name it payment_type; only the reply to pay is sure to
+        // have instruction_type.
+        final paymentType =
+            transaction['instruction_type'] ?? transaction['payment_type'];
+        if (paymentType != 'bolt12') return false;
         final id = transaction['transaction_id']?.toString();
         final metadata = transaction['metadata'];
         final attempt =
