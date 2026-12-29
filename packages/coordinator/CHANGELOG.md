@@ -1,3 +1,8 @@
+## [0.14.4] - 2026-12-29
+
+- fix: the coordinator's routing fee limit is now also sent to NWC wallets when paying normal (BOLT11) invoices: payouts, refunds and bonds. Before, only the wallet's own limit applied. This needs a wallet that supports `max_fee` on `pay_invoice` ([proposed for NIP-47](https://github.com/nostr-protocol/nips/pull/2444)); with other wallets nothing changes, and the log warns when one pays more than the limit
+- change: with such a wallet, a payout fails when every route costs more than the limit, and the taker can send a new invoice right away
+
 ## [0.14.3] - 2026-12-29
 
 - fix: offers no longer stay in `payingTaker` forever when a BOLT12 payout takes longer than a minute, for example because the taker's wallet is offline. With some NWC wallets, the coordinator never found out whether such a payout had failed or succeeded. Offers that are already stuck continue by themselves after the update
