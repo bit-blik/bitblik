@@ -10,6 +10,7 @@ import 'coordinator_service.dart';
 import 'offer_publication_queue.dart';
 import 'coordinator_request_listener.dart';
 import 'relay_delivery.dart';
+import 'relay_reachability.dart';
 import 'package:bitblik_core/core.dart';
 import '../logging/app_logger.dart';
 import '../models/rpc_exception.dart';
@@ -84,6 +85,10 @@ class NostrService {
   /// NIP-65 here so clients find it on the same relays they discover from.
   List<String> _discoveryRelays = List.from(kDiscoveryRelays);
   List<String> _graceRelays = const [];
+
+  /// Relays that fail their connection check are left out of all sets above
+  /// until the next start.
+  final RelayReachability _reachability = RelayReachability();
 
   /// The relays currently used to communicate (resolved after [init]).
   List<String> get workingRelays => List.unmodifiable(_relays);
@@ -218,7 +223,10 @@ class NostrService {
     // Bootstrap only after the signer has been resolved. NDK starts relay
     // connectivity as part of construction and can otherwise attempt a
     // pending-delivery flush with no logged-in account.
-    final bootstrap = {...kDiscoveryRelays, ..._envRelays}.toList();
+    await _checkRelays({...kDiscoveryRelays, ..._envRelays});
+    _discoveryRelays = _reachability.usable(kDiscoveryRelays);
+    _relays = _reachability.usable(_envRelays);
+    final bootstrap = {..._discoveryRelays, ..._relays}.toList();
     _ndk = Ndk(
       NdkConfig(
         cache: _cacheManager,
@@ -240,6 +248,8 @@ class NostrService {
         pendingDeliveryRetryInterval: _pendingDeliveryRetryInterval,
       ),
     );
+
+    _syncUnreachableRelays();
 
     // Log the coordinator key into NDK accounts so the userRelayLists usecase
     // (NIP-65 publish) can sign with it.
@@ -269,6 +279,38 @@ class NostrService {
     _startRelayRefreshLoop();
   }
 
+  /// Check relays not seen before, and log the ones left out from now on.
+  Future<void> _checkRelays(Iterable<String> relays) async {
+    final failed = await _reachability.check(relays);
+    if (failed.isEmpty) return;
+    final skipped = failed.where(_reachability.unreachable.contains).toList();
+    AppLogger.warning(
+      skipped.isEmpty
+          ? 'Could not connect to any relay; still using all of them: $failed'
+          : 'Could not connect to relays $skipped; not using them until the next restart.',
+    );
+  }
+
+  /// Our own relay sets leave unreachable relays out already. This covers
+  /// connections NDK opens by itself.
+  void _syncUnreachableRelays() =>
+      _ndk.relays.globalState.blockedRelays = {..._reachability.unreachable};
+
+  /// The reachable part of a working relay list. When nothing is left, clients
+  /// have no other way to reach us, so keep trying the whole list.
+  Future<List<String>> _usableWorkingRelays(List<String> relays) async {
+    await _checkRelays(relays);
+    var usable = _reachability.usable(relays);
+    if (usable.isEmpty && relays.isNotEmpty) {
+      AppLogger.warning(
+          'No working relay is reachable; still trying all of them: $relays');
+      _reachability.readmit(relays);
+      usable = List.of(relays);
+    }
+    _syncUnreachableRelays();
+    return usable;
+  }
+
   /// Determine the relays this coordinator uses. If a NIP-65 (kind
   /// [kKindRelayList]) event already exists for our pubkey, adopt the relays it
   /// advertises (env relays were only a bootstrap seed). Otherwise publish a
@@ -282,10 +324,12 @@ class NostrService {
     final resolved = <String>{...kDiscoveryRelays};
     final list = await _fetchRelayListFor(
       kBitblikPubkeyHex,
-      queryRelays: kDiscoveryRelays,
+      queryRelays: _discoveryRelays,
     );
     if (list != null) resolved.addAll(list);
-    _discoveryRelays = resolved.toList();
+    await _checkRelays(resolved);
+    _syncUnreachableRelays();
+    _discoveryRelays = _reachability.usable(resolved);
     AppLogger.info('Resolved discovery relays: $_discoveryRelays');
   }
 
@@ -327,19 +371,19 @@ class NostrService {
       queryRelays: {..._discoveryRelays, ..._relays},
     );
     if (existing != null && existing.isNotEmpty) {
-      _relays = existing;
+      _relays = await _usableWorkingRelays(existing);
       final configured = _envRelays.map(normalizeRelayUrl).toSet();
-      final published = _relays.map(normalizeRelayUrl).toSet();
+      final published = existing.map(normalizeRelayUrl).toSet();
       if (configured.isNotEmpty &&
           (configured.length != published.length ||
               !configured.containsAll(published))) {
         AppLogger.info(
-          'Configured relays $_envRelays differ from published NIP-65 $_relays; runtime will use the published list until it is updated.',
+          'Configured relays $_envRelays differ from published NIP-65 $existing; runtime will use the published list until it is updated.',
         );
       }
       AppLogger.info('Adopted existing NIP-65 relays: $_relays');
     } else {
-      _relays = List.from(_envRelays);
+      _relays = await _usableWorkingRelays(_envRelays);
       AppLogger.info(
         'No existing NIP-65 relay list found; using configured relays: $_relays',
       );
@@ -397,18 +441,18 @@ class NostrService {
     return urls.isEmpty ? null : urls.toList(growable: false);
   }
 
-  /// Publish the coordinator's CURRENT working relay list to both its working
-  /// relays and the discovery relays.
+  /// Publish the configured relay list to both the working relays and the
+  /// discovery relays, so clients that discover the coordinator there can also
+  /// resolve its NIP-65.
   ///
-  /// This mirrors the authoritative runtime set onto the discovery relays on
-  /// every startup, so clients that discover the coordinator there can also
-  /// resolve its NIP-65 without needing to guess or rely on stale fallback
-  /// sources.
+  /// It lists unreachable relays too: the published list outlives this process
+  /// and wins over the configuration, so an outage right now must not shorten
+  /// it for good.
   Future<void> _publishRelayList() async {
-    if (_relays.isEmpty) return;
+    if (_envRelays.isEmpty) return;
     try {
       final relayMap = <String, ReadWriteMarker>{
-        for (final relay in _relays.map(normalizeRelayUrl))
+        for (final relay in _envRelays.map(normalizeRelayUrl))
           if (relay.isNotEmpty) relay: ReadWriteMarker.readWrite,
       };
       final event = Nip65(
@@ -484,7 +528,11 @@ class NostrService {
       queryRelays: {..._discoveryRelays, ..._relays},
     );
     if (latest == null || latest.isEmpty) return;
-    final next = latest
+    await _checkRelays(latest);
+    _syncUnreachableRelays();
+    final usable = _reachability.usable(latest);
+    if (usable.isEmpty) return;
+    final next = usable
         .map(normalizeRelayUrl)
         .where((u) => u.isNotEmpty)
         .toSet()
