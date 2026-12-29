@@ -63,6 +63,13 @@ class RelayReachability {
     _settled.addAll(urls);
   }
 
+  /// Drops what is known about [relays], so that they are checked again.
+  void forget(Iterable<String> relays) {
+    final urls = relays.map(cleanRelayUrl).nonNulls.toSet();
+    _unreachable.removeAll(urls);
+    _settled.removeAll(urls);
+  }
+
   Future<bool> _connects(String url) async {
     for (var attempt = 1; attempt <= attempts; attempt++) {
       if (attempt > 1) await Future<void>.delayed(retryDelay);

@@ -468,6 +468,7 @@ class LdkServerService implements PaymentService, Bolt12PaymentService {
     required int amountSats,
     required String memo,
     required String paymentHashHex,
+    Duration? expiry,
   }) async {
     final adapter = _requireAdapter();
     final hash = _normalizeHash(paymentHashHex, 'payment hash');
@@ -475,7 +476,7 @@ class LdkServerService implements PaymentService, Bolt12PaymentService {
     final request = ldk_api.Bolt11ReceiveForHashRequest(
       amountMsat: Int64(amountMsat),
       description: ldk_types.Bolt11InvoiceDescription(direct: memo),
-      expirySecs: 86400,
+      expirySecs: (expiry ?? const Duration(days: 1)).inSeconds,
       paymentHash: hash,
       minFinalCltvExpiryDelta: kMinHoldCltvDelta,
     );

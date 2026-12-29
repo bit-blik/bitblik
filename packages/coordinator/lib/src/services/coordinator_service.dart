@@ -24,6 +24,8 @@ import 'lnd_service.dart';
 import 'nwc_service.dart';
 import 'hold_invoice_policy.dart';
 import 'payment_service.dart';
+import 'relay_reachability.dart';
+import '../models/cancel_invoice_result.dart';
 import '../models/invoice_details.dart';
 import '../models/invoice_status.dart';
 import '../models/invoice_update.dart';
@@ -204,6 +206,7 @@ class CoordinatorService {
   Duration _backendRetryDelay = _backendRetryFirstDelay;
 
   final Clock _clock; // Added for testable time
+  final RelayReachability _relayReachability;
   final http.Client _httpClient; // Added for testable HTTP calls
   late DotEnv _env;
   NostrService? _nostrService; // Nostr service for publishing events
@@ -687,6 +690,7 @@ class CoordinatorService {
       Clock? clock,
       http.Client? httpClient,
       NostrService? nostrService,
+      RelayReachability? relayReachability,
       TelegramService? telegramServiceForTest,
       String? paymentSystemIdForTest,
       TakerTrust? takerTrustForTest,
@@ -696,6 +700,7 @@ class CoordinatorService {
       int? maxAmountSatsForTest,
       PaymentBackendConnector? paymentBackendConnectorForTest})
       : _clock = clock ?? const Clock(),
+        _relayReachability = relayReachability ?? RelayReachability(),
         _httpClient = httpClient ?? http.Client(),
         _nostrService = nostrService,
         _coordinatorPubkeyForTest = coordinatorPubkeyForTest,
@@ -1115,6 +1120,7 @@ class CoordinatorService {
             nwcUri: nwcUri,
             enableBolt12Recovery:
                 nwcBolt12RecoveryEnabled(_env['NWC_BOLT12_RECOVERY']),
+            reachability: _relayReachability,
           );
           await service.connect();
           return service;

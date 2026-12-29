@@ -23,6 +23,7 @@ abstract class PaymentService {
     required int amountSats,
     required String memo,
     required String paymentHashHex, // The client-generated payment hash
+    Duration? expiry, // How long it can be paid; the backend's default if null
   });
 
   /// Settles a previously accepted hold invoice using its preimage.

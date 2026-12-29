@@ -5,6 +5,7 @@ import 'package:bitblik_coordinator/src/environment.dart';
 import 'package:bitblik_coordinator/src/services/database_service.dart';
 import 'package:bitblik_coordinator/src/services/coordinator_service.dart';
 import 'package:bitblik_coordinator/src/services/nostr_service.dart';
+import 'package:bitblik_coordinator/src/services/relay_reachability.dart';
 import 'package:bitblik_coordinator/src/diagnostics/memory_profiler.dart';
 import 'package:bitblik_coordinator/src/diagnostics/prometheus_exporter.dart';
 import 'package:bitblik_coordinator/src/logging/app_logger.dart';
@@ -73,7 +74,10 @@ Future<void> _runCoordinator(List<String> args) async {
     // recovery is recorded atomically with any resumed financial transition.
     dbService.recordStateHistory = true;
 
-    coordinatorService = CoordinatorService(dbService);
+    // Shared, so that a dead relay delays the startup only once.
+    final relayReachability = RelayReachability();
+    coordinatorService =
+        CoordinatorService(dbService, relayReachability: relayReachability);
     // Initialize Nostr Service (replaces HTTP API)
     final relays = env['NOSTR_RELAYS']?.split(',') ??
         [
@@ -96,6 +100,7 @@ Future<void> _runCoordinator(List<String> args) async {
       coordinatorService,
       relays: relays,
       blossomServers: configuredBlossomServers,
+      reachability: relayReachability,
     );
     await coordinatorService.init();
 

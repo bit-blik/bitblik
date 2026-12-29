@@ -1163,6 +1163,7 @@ class MockPaymentService extends _i1.Mock implements _i17.PaymentService {
     required int? amountSats,
     required String? memo,
     required String? paymentHashHex,
+    Duration? expiry,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1172,6 +1173,7 @@ class MockPaymentService extends _i1.Mock implements _i17.PaymentService {
             #amountSats: amountSats,
             #memo: memo,
             #paymentHashHex: paymentHashHex,
+            #expiry: expiry,
           },
         ),
         returnValue: _i11.Future<_i4.CreateHoldInvoiceResult>.value(
@@ -1184,6 +1186,7 @@ class MockPaymentService extends _i1.Mock implements _i17.PaymentService {
               #amountSats: amountSats,
               #memo: memo,
               #paymentHashHex: paymentHashHex,
+              #expiry: expiry,
             },
           ),
         )),
@@ -1198,6 +1201,7 @@ class MockPaymentService extends _i1.Mock implements _i17.PaymentService {
               #amountSats: amountSats,
               #memo: memo,
               #paymentHashHex: paymentHashHex,
+              #expiry: expiry,
             },
           ),
         )),
@@ -1391,6 +1395,7 @@ class MockCombinedPaymentService extends _i1.Mock
     required int? amountSats,
     required String? memo,
     required String? paymentHashHex,
+    Duration? expiry,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1400,6 +1405,7 @@ class MockCombinedPaymentService extends _i1.Mock
             #amountSats: amountSats,
             #memo: memo,
             #paymentHashHex: paymentHashHex,
+            #expiry: expiry,
           },
         ),
         returnValue: _i11.Future<_i4.CreateHoldInvoiceResult>.value(
@@ -1412,6 +1418,7 @@ class MockCombinedPaymentService extends _i1.Mock
               #amountSats: amountSats,
               #memo: memo,
               #paymentHashHex: paymentHashHex,
+              #expiry: expiry,
             },
           ),
         )),
@@ -1426,6 +1433,7 @@ class MockCombinedPaymentService extends _i1.Mock
               #amountSats: amountSats,
               #memo: memo,
               #paymentHashHex: paymentHashHex,
+              #expiry: expiry,
             },
           ),
         )),
