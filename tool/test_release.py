@@ -20,7 +20,7 @@ GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
        "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
 
 STUB = r'''#!/usr/bin/env -S python3 -IS
-import json, os, pathlib, sys
+import hashlib, json, os, pathlib, sys
 name, args = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
 def value(flag): return args[args.index(flag) + 1]
 def fail(message):
@@ -49,13 +49,21 @@ elif name == 'docker' and args[:2] == ['buildx', 'build']:
     blobs.mkdir(parents=True)
     platforms = [p.split('/') for p in value('--platform').split(',')]
     tag = str(abs(hash(str(args))))
-    def blob(digest, content):
-        (blobs / digest).write_text(json.dumps(content)); return 'sha256:' + digest
+    def blob(name, content):
+        text = json.dumps({**content, 'name': name}); digest = hashlib.sha256(text.encode()).hexdigest()
+        (blobs / digest).write_text(text); return 'sha256:' + digest
     manifests = [{'digest': blob(tag + arch, {'config': {'digest': blob(tag + arch + 'c', {'os': system, 'architecture': arch})}}),
                   'platform': {'os': system, 'architecture': arch}} for system, arch in platforms]
     root = manifests[0]['digest'] if len(manifests) == 1 else blob(tag, {'manifests': manifests})
     (out / 'oci-layout').write_text('{}')
     (out / 'index.json').write_text(json.dumps({'manifests': [{'mediaType': 'm', 'digest': root, 'size': 1}]}))
+elif name == 'curl':
+    container, _, tag = args[-1].split('/')[-3:]
+    image = container + ('-' + tag.split('-')[-1] if container == 'app-web' else '')
+    layout, = pathlib.Path(os.environ['TEST_REPO']).glob(f'dist/*/images/{image}')
+    digest = json.loads((layout / 'index.json').read_text())['manifests'][0]['digest'].split(':')[1]
+    if os.environ.get('TEST_GATEWAY') == 'missing': sys.exit(22)
+    print((layout / 'blobs/sha256' / digest).read_text(), end='')
 elif name == 'zsp':
     flavor, abi = open(args[-1]).read().split()
     print(json.dumps({'apk': {'package_id': json.loads(os.environ['TEST_APPS'])[flavor], 'version_name': '1.2.0',
@@ -65,6 +73,12 @@ elif name == 'ngit':
     if 'view' in args and os.environ.get('TEST_VIEW_ERROR'): fail(os.environ['TEST_VIEW_ERROR'])
     if 'publish' in args and '--app' in args and value('--app') == os.environ.get('TEST_EXISTS'):
         fail('release "x@1.2.0" already exists; pass --edit to replace it')
+    if 'publish' in args:
+        for event in ({'type': 'diagnostic', 'level': 'info', 'message': 'noise'},
+                      {'event': {'kind': 'upload_batch_started', 'batch': 1, 'batches': 1, 'bytes': 3e6, 'placements': 2}},
+                      {'event': {'kind': 'placement_finished', 'status': 'failed', 'server': 'https://files/', 'message': 'HTTP 403'}}):
+            print(json.dumps(event), file=sys.stderr)
+        print('not JSON', file=sys.stderr)
     print(json.dumps({'result': {'relays': [{'url': 'wss://relay', 'accepted': True}]}}))
 '''
 
@@ -76,7 +90,7 @@ class ReleaseTest(unittest.TestCase):
         self.work = Path(directory.name)
         binaries = self.work / "bin"
         binaries.mkdir()
-        for name in ("ngit", "zsp", "flutter", "dart", "docker"):
+        for name in ("ngit", "zsp", "flutter", "dart", "docker", "curl"):
             (binaries / name).write_text(STUB)
             (binaries / name).chmod(0o755)
         self.repo = self.work / "repo"
@@ -117,7 +131,7 @@ class ReleaseTest(unittest.TestCase):
         self.log.write_text("")
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("NOSTR_RELEASE_", "KEYSTORE")) and k != "BLOSSOM_SERVERS"}
-        env.update(PATH=f"{self.work / 'bin'}:{env['PATH']}", TEST_CALLS=str(self.log),
+        env.update(TEST_REPO=str(self.repo), NOSTR_RELEASE_RETRY_SECONDS="0", PATH=f"{self.work / 'bin'}:{env['PATH']}", TEST_CALLS=str(self.log),
                    TEST_APPS=json.dumps(APPS), TEST_CERTIFICATE=CERTIFICATE,
                    ANDROID_KEY_PROPERTIES=str(self.key), **settings)
         result = subprocess.run([str(self.repo / "tool" / script), *args], env=env,
@@ -222,6 +236,23 @@ class ReleaseTest(unittest.TestCase):
         release, = self.ngit(calls, "release publish")
         self.assertEqual([a["platforms"] for a in release["manifest"]["assets"]], [["linux-x86_64"]])
         self.assertIn("/coordinator:1.2.0", release["notes"])
+
+    def test_docker_can_pull_what_was_published(self):
+        result, calls = self.release("coordinator", "1.2.0", "--publish")
+        for name in ("coordinator", "coordinator-dashboard"):
+            self.assertIn(f"/{name}:1.2.0: ok", result.stdout)
+        self.assertNotIn("Warning: ncontainer.io", result.stderr)
+        for call in self.ngit(calls, "container publish"):
+            self.assertIn("--relay wss://relay.ditto.pub", " ".join(call["args"]))
+        result, _ = self.release("app", "1.2.0", "web", "--publish")
+        self.assertEqual(result.stdout.count(": ok\n"), 4 + 2)
+        result, _ = self.release("coordinator", "1.2.0", "--publish", TEST_GATEWAY="missing")
+        self.assertIn("does not serve", result.stderr)
+
+    def test_output_is_short(self):
+        result, _ = self.release("coordinator", "1.2.0", "coordinator", "--publish")
+        self.assertIn("  uploading 1/1, 1.5 MB\n  https://files/ HTTP 403\n  not JSON\n", result.stderr)
+        self.assertNotIn("noise", result.stderr)
 
     def test_prerelease_does_not_move_latest(self):
         pubspec = self.repo / "packages/coordinator/pubspec.yaml"

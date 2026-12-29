@@ -37,6 +37,8 @@ repo="${NOSTR_RELEASE_REPO:-nostr://$npub/relay.ngit.dev/bitblik}"
 apk_certificate="${NOSTR_RELEASE_CERTIFICATE:-c83910578a7ba420432543f53590baab76405c57a2a9ac535fcdf01e35f94e88}"
 source_url=https://gitworkshop.dev/bitblik.app/relay.ngit.dev/bitblik
 gateway=ncontainer.io
+# The gateway behind "docker pull" does not read the relays of the repository.
+container_relays=(--relay wss://relay.ditto.pub --relay wss://relay.primal.net --relay wss://nostr.mom)
 declare -A app_ids=([bitblik]=app.bitblik [bitway]=me.bitway [bittwint]=app.bittwint [veksli]=li.veks)
 
 dry_run=false
@@ -61,10 +63,10 @@ flavors=("${args[@]:2}")
 
 tag="v$version"
 changelog=packages/app/CHANGELOG.md
-servers="https://relay.ngit.dev https://nostr.download"
+servers="https://nostr.download https://blossom.primal.net"
 case "$part" in
   # Zapstore's own server already holds the earlier APKs.
-  apps) servers="https://cdn.zapstore.dev https://relay.ngit.dev" ;;
+  apps) servers="https://cdn.zapstore.dev https://blossom.primal.net" ;;
   cli | web | bot) ;;
   coordinator | dashboard) tag="coordinator-v$version"; changelog=packages/coordinator/CHANGELOG.md ;;
   *) usage >&2; die "unknown part '$part'" ;;
@@ -85,7 +87,7 @@ channel=main
 [[ "$version" != *-* ]] || channel=beta
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-for tool in git jq ngit; do
+for tool in git jq ngit curl; do
   command -v "$tool" >/dev/null || die "$tool is required"
 done
 commit="$(git rev-parse -q --verify "refs/tags/$tag^{commit}")" || die "git tag $tag not found"
@@ -113,6 +115,17 @@ summary() {
         | "  \(.[0].server // .[0].url): \(map(select(.status == "stored" or .status == "already_present")) | length) of \(length) files")' "$1"
 }
 
+# Shortens ngit's progress, one JSON object per line, to uploads and problems.
+progress() {
+  jq -Rr --unbuffered '. as $line | (fromjson? // {level: "error", message: $line}) | .event as $event
+    | if $event.kind? == "upload_batch_started"
+      then "  uploading \($event.batch)/\($event.batches), \($event.bytes / $event.placements / 1e6 * 10 | ceil / 10) MB"
+      elif $event.kind? == "placement_finished" and $event.status == "failed"
+      then "  \($event.server) \($event.message // "failed")"
+      elif .level? == "warning" or .level? == "error" then "  \(.message)"
+      else empty end' >&2
+}
+
 run_ngit() { # RESULT_FILE ARG...
   local result="$1"
   shift
@@ -120,7 +133,7 @@ run_ngit() { # RESULT_FILE ARG...
     printf 'Would run: ngit'; printf ' %q' "$@"; echo
     return
   fi
-  if ! ngit --repo "$repo" "${signer[@]}" "$@" --json > "$result"; then
+  if ! ngit --repo "$repo" "${signer[@]}" "$@" --json 2>&1 > "$result" | progress; then
     if jq -e '.error.message? // "" | test("^release .* already exists")' "$result" >/dev/null 2>&1; then
       echo "  already on nostr, left as it is"
       return
@@ -240,6 +253,24 @@ add_image() { # CONTAINER IMAGE VARIANT TAG...
       } + if $variant == "" then {} else {variant: $variant} end' "$root" >> "$work/assets.jsonl"
   [[ -s "$work/assets.jsonl" ]] || die "$image is not an image for linux"
   printf '%s\n' "docker pull $gateway/$npub/$container:$first" >> "$work/pull"
+  jq -r --arg image "$container/manifests/$first" '"\($image) \(.manifests[0].digest)"' "$image/index.json" >> "$work/images"
+}
+
+# Asks the gateway for every published image, as Docker would.
+check_images() {
+  local image digest try
+  while read -r image digest; do
+    for try in 1 2 3 4; do
+      if [[ "$(curl -fsSL --max-time 20 -H 'Accept: application/vnd.oci.image.index.v1+json' \
+        -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+        "https://$gateway/v2/$npub/$image" 2>/dev/null | sha256sum)" == "${digest#sha256:} "* ]]; then
+        echo "  $gateway/$npub/${image/\/manifests\//:}: ok"
+        continue 2
+      fi
+      ((try == 4)) || sleep "${NOSTR_RELEASE_RETRY_SECONDS:-5}"
+    done
+    echo "Warning: $gateway does not serve ${image/\/manifests\//:} as published; docker pull will fail" >&2
+  done < "$work/images"
 }
 
 publish_container() { # NAME TITLE SUMMARY
@@ -247,7 +278,8 @@ publish_container() { # NAME TITLE SUMMARY
     "$work/tags.jsonl" > "$work/layout/index.json"
   echo "Publishing container $1"
   run_ngit "$work/container.json" container publish "$1" --layout "$work/layout" --no-manifest \
-    --title "$2" --description "$3" --source "$source_url" "${server_args[@]}"
+    --title "$2" --description "$3" --source "$source_url" "${container_relays[@]}" "${server_args[@]}"
+  $dry_run || check_images
   { printf '\n## Docker\n\n```\n'; cat "$work/pull"; printf '```\n'; } >> "$work/notes.md"
 }
 

@@ -163,9 +163,10 @@ key; add it once with `ngit account login`. Otherwise pass `--nsec-file` or
 `--nbunksec-file` with a file only you can read. Any other key is refused.
 
 **Files.** They go to the servers in `BLOSSOM_SERVERS` (space separated; the
-defaults are in `tool/nostr_release.sh`). Each server has its own size limit: an
-APK has about 80 MB, and the largest coordinator file over 100 MB. The result says
-how many files each server took; one full copy is enough.
+defaults are in `tool/nostr_release.sh`). Each server has its own rules about who may
+upload, which files and how large: an APK has about 80 MB, and the largest coordinator
+file over 130 MB. The result says how many files each server took. One full copy is
+enough, but a second one keeps the release available when a server loses it.
 
 **Android versions.** Only the APK for 64-bit ARM is published, as is usual on
 Zapstore. `--all-abis` adds 32-bit ARM and x86_64 to the same release;
@@ -176,6 +177,10 @@ how the Zapstore app deals with that is untested.
 ```bash
 docker pull ncontainer.io/npub1k3g092rlzvn7nftz3jte9pkx63zp705nh78r6hjpjm55fjg7r2cqx8stj3/app-web:0.12.0-bitblik
 ```
+
+After publishing, the script asks `ncontainer.io` for every image and warns if it
+could not be pulled. That gateway does not find images that are only on the
+relays of the repository, so the script sends them to other relays as well.
 
 `app-web:<flavor>` and `latest` of the other images follow the newest published
 version. A pre-release such as `0.13.0-rc1` does not move them and goes to the
