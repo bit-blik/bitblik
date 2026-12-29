@@ -1,3 +1,7 @@
+## [0.14.3] - 2026-12-29
+
+- fix: offers no longer stay in `payingTaker` forever when a BOLT12 payout takes longer than a minute, for example because the taker's wallet is offline. With some NWC wallets, the coordinator never found out whether such a payout had failed or succeeded. Offers that are already stuck continue by themselves after the update
+
 ## [0.14.2] - 2026-12-29
 
 - fix: relays in `NWC_URI` that can't be reached at startup are no longer used until the next restart either. 0.14.1 left them out only for the coordinator's own connection, so the wallet connection kept filling the log with errors
