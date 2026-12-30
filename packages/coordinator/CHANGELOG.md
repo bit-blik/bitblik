@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.14.5] - 2026-12-30
 
 - feat: disputes ruled for the maker can be marked as refunded manually, for when you paid the maker from another wallet. The coordinator refuses if one of its own refund payments may still go through. Needs an app version with the button in the coordinator console
 
