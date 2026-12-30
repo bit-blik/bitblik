@@ -21,6 +21,9 @@ class CoordinatorDisputeCase {
   /// False for a coordinator from before no-fault rulings.
   final bool canRuleNoFault;
 
+  /// False for a coordinator that cannot record a refund paid outside it.
+  final bool canMarkRefunded;
+
   const CoordinatorDisputeCase({
     required this.offer,
     required this.stateHistory,
@@ -33,6 +36,7 @@ class CoordinatorDisputeCase {
     this.paymentDiagnostics = const {},
     this.takerBond,
     this.canRuleNoFault = false,
+    this.canMarkRefunded = false,
   });
 
   /// Collected for this dispute, and not decided yet.
@@ -375,6 +379,7 @@ class DisputeCaseRepository {
       paymentBackendAvailable: backend is Map && backend['available'] == true,
       takerBond: TakerBondInfo.tryParse(result['taker_bond']),
       canRuleNoFault: result['no_fault_ruling'] == true,
+      canMarkRefunded: result['manual_refund'] == true,
       paymentDiagnostics: result['payment_diagnostics'] is Map
           ? Map<String, dynamic>.from(result['payment_diagnostics'] as Map)
           : const {},
@@ -398,6 +403,27 @@ class DisputeCaseRepository {
     _requireOpen(dispute);
     await _decision(dispute.offer.id, 'resolve_dispute_no_fault');
   }
+
+  /// Ends a dispute whose maker the operator already paid from another wallet.
+  /// The coordinator refuses if it may still pay the refund itself.
+  Future<void> markMakerRefunded(
+    CoordinatorDisputeCase dispute, {
+    String note = '',
+  }) => _operatorRpc(kRpcMarkMakerRefunded, {
+    'offer_id': dispute.offer.id,
+    if (note.isNotEmpty) 'note': note,
+  });
+
+  /// False when the message could not be delivered.
+  Future<bool> notifyMakerRefunded(
+    CoordinatorDisputeCase dispute,
+  ) => _sendToParticipant(
+    dispute.offer,
+    dispute.offer.makerPubkey,
+    'The coordinator refunded you ${dispute.makerRefundSats} sats for offer '
+    '${dispute.offer.id} directly. You no longer need to submit a refund '
+    'invoice.',
+  );
 
   /// Open deposit reviews, oldest first; [total] may exceed the list. Empty for
   /// a coordinator from before deposits.

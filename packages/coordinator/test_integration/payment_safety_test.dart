@@ -236,6 +236,63 @@ void main() {
           throwsStateError);
     });
 
+    test('a manual refund and a refund invoice cannot both win', () async {
+      await db.updateOfferRawStatusIfCurrent(offer.id, 'refundingMaker');
+      final pay = MockPaymentService();
+      when(pay.payInvoice(
+              invoice: anyNamed('invoice'),
+              amountSat: anyNamed('amountSat'),
+              feeLimitSat: anyNamed('feeLimitSat')))
+          .thenAnswer((_) async => PayInvoiceResult(paymentPreimage: 'paid'));
+      Future<CoordinatorService> worker(DatabaseService database) async {
+        final service = CoordinatorService(database,
+            paymentServiceForTest: pay,
+            coordinatorPubkeyForTest: 'coordinator',
+            paymentSystemIdForTest: 'blik',
+            clock: Clock.fixed(DateTime.fromMillisecondsSinceEpoch(
+                    Bolt11PaymentRequest(invoice).timestamp.toInt() * 1000,
+                    isUtc: true)
+                .add(const Duration(minutes: 1))));
+        await service.init();
+        addTearDown(service.shutdown);
+        return service;
+      }
+
+      final first = await worker(db);
+      final second = await worker(other);
+      Future<bool> call(CoordinatorService service, String method,
+          Map<String, dynamic> params, String actor) async {
+        try {
+          await service.flow
+              .handleRpc(method, {'offer_id': offer.id, ...params}, actor);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      final won = await Future.wait([
+        call(first, kRpcMarkMakerRefunded, {'note': 'cash'}, 'coordinator'),
+        call(
+            second, kRpcSubmitMakerRefundInvoice, {'bolt11': invoice}, 'maker'),
+      ]);
+      expect(won.where((ok) => ok), hasLength(1));
+      for (var i = 0; i < 50; i++) {
+        if ((await db.getOfferById(offer.id))!.statusRaw == 'refundedMaker') {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      expect((await db.getOfferById(offer.id))!.statusRaw, 'refundedMaker');
+      verify(pay.payInvoice(
+              invoice: anyNamed('invoice'),
+              amountSat: anyNamed('amountSat'),
+              feeLimitSat: anyNamed('feeLimitSat')))
+          .called(won.first ? 0 : 1);
+      final last = (await db.getOfferStateHistory(offer.id)).last;
+      expect(last['event'], won.first ? kRpcMarkMakerRefunded : null);
+    });
+
     for (final loseCommit in [false, true]) {
       test(
           'two workers send once; restart after ${loseCommit ? 'lost database commit' : 'lost wallet response'}',

@@ -650,6 +650,7 @@ String _auditDetails(Map<String, dynamic> entry) {
     'maker_refund_amount_sats',
     'maker_refund_invoice_ready',
     'maker_note',
+    'operator_note',
   };
   final details = metadata.entries
       .where((entry) => allowed.contains(entry.key) && entry.value != null)
@@ -887,7 +888,9 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
                           Text(
                             awaitingMakerInvoice
                                 ? 'Refund payment: waiting for the maker'
-                                : 'Refund payment: in progress',
+                                : payingMaker
+                                ? 'Refund payment: in progress'
+                                : 'Refund payment: done',
                           ),
                         if (item.isFinal)
                           const Text('Final offer. Chat history is read-only.'),
@@ -1031,6 +1034,15 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
                       ),
                     ),
                   ),
+                if (awaitingMakerInvoice && item.canMarkRefunded)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: deciding ? null : () => markRefunded(item),
+                      icon: const Icon(Icons.price_check),
+                      label: const Text('Mark as refunded manually'),
+                    ),
+                  ),
                 Row(
                   children: [
                     Expanded(
@@ -1109,6 +1121,35 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
     try {
       final message = await widget.repository.retryPayment(item);
       if (mounted) setState(() => decisionStatus = message);
+    } catch (error) {
+      if (mounted) setState(() => decisionStatus = '$error');
+    } finally {
+      if (mounted) {
+        setState(() => deciding = false);
+        refresh();
+      }
+    }
+  }
+
+  Future<void> markRefunded(CoordinatorDisputeCase item) async {
+    final note = await showDialog<String>(
+      context: context,
+      builder: (_) => _ManualRefundDialog(sats: item.makerRefundSats),
+    );
+    if (note == null || !mounted) return;
+    setState(() {
+      deciding = true;
+      decisionStatus = 'Marking the maker as refunded…';
+    });
+    try {
+      await widget.repository.markMakerRefunded(item, note: note);
+      final notified = await widget.repository.notifyMakerRefunded(item);
+      if (!mounted) return;
+      setState(
+        () => decisionStatus = notified
+            ? 'Marked as refunded; the maker was notified.'
+            : 'Marked as refunded, but the chat message to the maker failed.',
+      );
     } catch (error) {
       if (mounted) setState(() => decisionStatus = '$error');
     } finally {
@@ -1206,6 +1247,70 @@ class _DisputeCaseScreenState extends State<_DisputeCaseScreen>
       if (mounted) setState(() => deciding = false);
     }
   }
+}
+
+/// Confirms that the operator paid the maker from another wallet, with an
+/// optional note for the history. Null when the operator goes back.
+class _ManualRefundDialog extends StatefulWidget {
+  final int sats;
+
+  const _ManualRefundDialog({required this.sats});
+
+  @override
+  State<_ManualRefundDialog> createState() => _ManualRefundDialogState();
+}
+
+class _ManualRefundDialogState extends State<_ManualRefundDialog> {
+  final note = TextEditingController();
+
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Mark as refunded manually?'),
+    scrollable: true,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Refund owed to the maker: ${widget.sats} sats\n\n'
+          'Only continue if you already paid the maker yourself. The '
+          'coordinator will not pay this refund, the offer becomes final, and '
+          'this cannot be undone.',
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('manual_refund_note'),
+          controller: note,
+          maxLength: 500,
+          minLines: 1,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'Note (optional)',
+            helperText:
+                'Saved in the state history, for example how you paid. '
+                'The coordinator dashboard can show it too.',
+            helperMaxLines: 3,
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, note.text.trim()),
+        child: const Text('I paid the maker'),
+      ),
+    ],
+  );
 }
 
 class _ConversationLane extends StatefulWidget {

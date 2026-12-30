@@ -126,6 +126,11 @@ states:
         do: [update_maker_refund_invoice]
         to: payingMaker
         reason: Maker supplied the exact-amount payout invoice for the committed refund ruling.
+      - on: mark_maker_refunded
+        by: coordinator
+        do: [record_manual_refund]
+        to: refundedMaker
+        reason: Coordinator refunded the maker outside this system.
 
   payingMaker:
     # Keep the case in the coordinator's public dispute queue until the refund

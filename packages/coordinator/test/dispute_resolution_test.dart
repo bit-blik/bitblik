@@ -689,6 +689,75 @@ void main() {
       );
     });
 
+    Future<void> markRefunded({String actor = coordinator, String? note}) =>
+        service.flow.handleRpc(kRpcMarkMakerRefunded,
+            {'offer_id': 'dispute-1', if (note != null) 'note': note}, actor);
+
+    test('coordinator marks a refund paid outside it', () async {
+      currentStatus = 'refundingMaker';
+      await markRefunded(note: ' paid from my phone ');
+      expect(currentStatus, 'refundedMaker');
+      final meta = transitionMeta.single;
+      expect(meta.event, kRpcMarkMakerRefunded);
+      expect(meta.actorPubkey, coordinator);
+      expect(meta.extra!['maker_refund_amount_sats'], 1500);
+      expect(meta.extra!['operator_note'], 'paid from my phone');
+
+      // The maker can no longer be paid a second time.
+      await expectLater(submitMakerInvoice(), throwsA(isA<Exception>()));
+      await pumpEventQueue(times: 100);
+      expect(currentStatus, 'refundedMaker');
+      verifyNever(payment.payInvoice(
+          invoice: anyNamed('invoice'),
+          amountSat: anyNamed('amountSat'),
+          feeLimitSat: anyNamed('feeLimitSat')));
+    });
+
+    test('only the coordinator marks refunds, and only after the ruling',
+        () async {
+      currentStatus = 'refundingMaker';
+      for (final actor in [maker, taker]) {
+        await expectLater(
+            markRefunded(actor: actor), throwsA(isA<Exception>()));
+      }
+      expect(currentStatus, 'refundingMaker');
+      for (final state in ['dispute', 'payingMaker', 'payingTaker', 'funded']) {
+        currentStatus = state;
+        await expectLater(markRefunded(), throwsA(isA<Exception>()));
+        expect(currentStatus, state);
+      }
+    });
+
+    for (final state in OutgoingPaymentAttemptState.values) {
+      final allowed = state == OutgoingPaymentAttemptState.failed;
+      test(
+          'a ${state.name} refund payment ${allowed ? 'allows' : 'prevents'} '
+          'marking it as refunded', () async {
+        currentStatus = 'refundingMaker';
+        when(db.getOutgoingPaymentAttempts('dispute-1'))
+            .thenAnswer((_) async => [
+                  OutgoingPaymentAttempt(
+                      id: 'attempt-1',
+                      offerId: 'dispute-1',
+                      purpose: 'maker_refund',
+                      generation: 0,
+                      paymentType: OutgoingPaymentType.bolt11,
+                      expectedAmountSats: 1500,
+                      backendType: 'nwc',
+                      state: state,
+                      createdAt: invoiceCreatedAt,
+                      updatedAt: invoiceCreatedAt,
+                      bolt11Invoice: invoice),
+                ]);
+        if (allowed) {
+          await markRefunded();
+        } else {
+          await expectLater(markRefunded(), throwsStateError);
+        }
+        expect(currentStatus, allowed ? 'refundedMaker' : 'refundingMaker');
+      });
+    }
+
     test('failed maker refund cannot resend the same invoice', () async {
       when(
         payment.payInvoice(

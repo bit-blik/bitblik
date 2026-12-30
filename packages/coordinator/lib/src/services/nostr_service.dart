@@ -1032,8 +1032,9 @@ class NostrService {
                 'type': _coordinatorService.paymentBackendType,
                 'available': _coordinatorService.paymentBackendType != 'none',
               },
-            // Tells the console that this version knows the ruling.
+            // Tell the console what this version knows.
             if (isCoordinator) 'no_fault_ruling': true,
+            if (isCoordinator) 'manual_refund': true,
             if (isCoordinator)
               'decision_amounts': {
                 'maker_refund_sats': _coordinatorService

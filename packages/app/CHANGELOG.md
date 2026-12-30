@@ -1,3 +1,7 @@
+## [Unreleased]
+
+- feat: coordinator console: mark a dispute as refunded manually after paying the maker from another wallet (only for coordinators that support it)
+
 ## [0.12.0] - 2026-12-26
 
 - feat: takers without a good track record lock a bond (a refundable security deposit), so that scripts can't block offers (only for coordinators that ask for it)
