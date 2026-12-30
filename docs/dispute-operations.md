@@ -118,8 +118,15 @@ whose signed author is the running coordinator can execute either ruling.
    state is the durable work claim; payout retries resume safely after restart.
 6. A definitive maker-refund failure returns to
    `refundingMaker`, allowing a fresh wallet/invoice. Repair backend
-   outages rather than manually changing state or paying outside the
-   coordinator; outgoing-payment reconciliation protects resumed attempts.
+   outages rather than changing the state in the database; outgoing-payment
+   reconciliation protects resumed attempts.
+7. If the maker can't submit an invoice and you paid them from another wallet,
+   use **Mark as refunded manually** (`mark_maker_refunded`). It is shown only
+   in `refundingMaker`, ends the offer as `refundedMaker` without a payment by
+   the coordinator, and tells the maker in the chat. The coordinator refuses if
+   one of its own refund payments has not definitely failed. The optional note
+   is kept in the audit history. Participants don't get it, but anyone who can
+   open the coordinator dashboard does.
 
 Audit history records the signed actor, decision transition, timestamps,
 amounts, and non-secret facts. It never stores chat plaintext, evidence URLs or

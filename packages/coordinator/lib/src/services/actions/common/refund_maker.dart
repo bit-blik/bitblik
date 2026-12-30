@@ -5,6 +5,8 @@ part of '../../coordinator_service.dart';
 /// dispute-refund invoice. The refunding state is committed first and remains
 /// in place for retry until the payment succeeds.
 class RefundMakerAction extends FlowAction {
+  static const String purpose = 'maker_refund';
+
   @override
   String get name => 'refund_maker';
 
@@ -26,7 +28,7 @@ class RefundMakerAction extends FlowAction {
     final feeLimit = (refundSats * 0.01).ceil().clamp(10, refundSats);
     final res = await flow._c._attemptOutgoingPayment(
       offer: offer,
-      purpose: 'maker_refund',
+      purpose: purpose,
       invoice: invoice,
       bolt12Offer: bolt12Offer,
       amountSats: refundSats,

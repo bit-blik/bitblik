@@ -19,6 +19,7 @@ final List<FlowAction> allFlowActions = [
   LimitCodeAttemptsAction(),
   RefundMakerAction(),
   RecordMakerNoteAction(),
+  RecordManualRefundAction(),
   RejectReusedCodeAction(),
   ReleaseBondAction(),
   RequireMakerRefundInvoiceAction(),

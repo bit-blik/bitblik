@@ -24,6 +24,9 @@ const String kRpcCancelReservation = 'cancel_reservation';
 const String kRpcUpdateTakerInvoice = 'update_taker_invoice';
 const String kRpcRetryTakerPayment = 'retry_taker_payment';
 const String kRpcRetryCoordinatorPayment = 'retry_coordinator_payment';
+
+/// Operator refunded the maker outside the coordinator (coordinator only).
+const String kRpcMarkMakerRefunded = 'mark_maker_refunded';
 const String kRpcMarkBlikCharged = 'mark_blik_charged';
 const String kRpcGetTakerBond = 'get_taker_bond';
 /// Taker gives up on a deposit they have not paid yet.

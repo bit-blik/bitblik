@@ -62,6 +62,7 @@ part 'actions/common/cancel_hold_invoice.dart';
 part 'actions/common/cancel_reservation.dart';
 part 'actions/common/clear_taker_fields.dart';
 part 'actions/common/limit_code_attempts.dart';
+part 'actions/common/record_manual_refund.dart';
 part 'actions/common/refund_maker.dart';
 part 'actions/common/reject_reused_code.dart';
 part 'actions/common/require_maker_refund_invoice.dart';

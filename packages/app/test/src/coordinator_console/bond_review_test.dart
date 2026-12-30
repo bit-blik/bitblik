@@ -20,21 +20,25 @@ class _Rpc extends Fake implements BitblikRpcClient {
   /// Adds an open dispute of a taker who did not need a deposit.
   bool withDispute = false;
 
+  String disputeState = 'dispute';
+
   /// The deposit the operator chose; null for the default of 5%.
   num? percent;
   int revision = 0;
 
-  late final _dispute = {
+  Map<String, dynamic> get _dispute => {
     'id': 'offer-2',
     'amount_sats': 30000,
     'fiat_amount': 100,
     'fiat_currency': 'PLN',
-    'status': 'dispute',
+    'status': disputeState,
     'created_at': '2026-12-24T00:00:00Z',
     'dispute_at': '2026-12-24T00:30:00Z',
     'maker_pubkey': _maker,
     'taker_pubkey': _taker,
     if (!oldCoordinator) 'no_fault_ruling': true,
+    if (!oldCoordinator) 'manual_refund': true,
+    'decision_amounts': {'maker_refund_sats': 30011},
   };
 
   @override
@@ -289,6 +293,60 @@ void main() {
     expect(find.text('Rule for maker'), findsOneWidget);
     expect(find.textContaining('No fault'), findsNothing);
     await close(tester);
+  });
+
+  testWidgets('the operator marks a refund they paid themselves', (
+    tester,
+  ) async {
+    session.rpc
+      ..withDispute = true
+      ..disputeState = 'refundingMaker';
+    await pumpQueue(tester);
+    await tester.tap(find.textContaining('offer-2').first);
+    await settle(tester);
+    Iterable<NostrRequest> marked() =>
+        session.rpc.calls.where((c) => c.method == kRpcMarkMakerRefunded);
+
+    await tester.tap(find.text('Mark as refunded manually'));
+    await settle(tester);
+    expect(find.textContaining('30011 sats'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(marked(), isEmpty);
+
+    await tester.tap(find.text('Mark as refunded manually'));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('manual_refund_note')),
+      ' from my phone ',
+    );
+    session.rpc.disputeState = 'refundedMaker';
+    await tester.tap(find.text('I paid the maker'));
+    await settle(tester);
+    expect(marked().single.params, {
+      'offer_id': 'offer-2',
+      'note': 'from my phone',
+    });
+    expect(find.text('Mark as refunded manually'), findsNothing);
+    expect(find.text('Refund payment: done'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('marking a refund needs the ruling and a new coordinator', (
+    tester,
+  ) async {
+    session.rpc.withDispute = true;
+    for (final (state, old) in [('dispute', false), ('refundingMaker', true)]) {
+      session.rpc
+        ..disputeState = state
+        ..oldCoordinator = old;
+      await pumpQueue(tester);
+      await tester.tap(find.textContaining('offer-2').first);
+      await settle(tester);
+      expect(find.text('Rule for maker'), findsOneWidget);
+      expect(find.text('Mark as refunded manually'), findsNothing);
+      await close(tester);
+    }
   });
 
   testWidgets('a coordinator from before bonds shows no error', (
